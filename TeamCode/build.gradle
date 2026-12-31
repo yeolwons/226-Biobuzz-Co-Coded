@@ -26,4 +26,7 @@ android {
 
 dependencies {
     implementation project(':FtcRobotController')
+
+    // Tests that run on a laptop (TeamCode/src/test). Not part of the robot app.
+    testImplementation 'junit:junit:4.13.2'
 }
