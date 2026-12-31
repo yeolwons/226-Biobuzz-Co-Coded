@@ -8,19 +8,19 @@ The AprilTags are under the CELLS and move with them. A CELL's tags are about 49
 
 | State | Meaning |
 |---|---|
-| `FAR_UP` | Steady. The CELL away from the audience is up. |
-| `AUDIENCE_UP` | Steady. The CELL near the audience is up. |
+| `FAR_UP` | Heights have stopped changing. The CELL away from the audience is up. |
+| `AUDIENCE_UP` | Heights have stopped changing. The CELL near the audience is up. |
 | `SWINGING` | Moving. Don't shoot. |
 | `UNKNOWN` | Can't see our tags. This does **not** mean "no tip". |
 
-It needs 5 new frames in a row that agree. If the raised CELL changed, that counts as one tip. If the tags are hidden during a tip, it is counted when they come back. If two tips happen while hidden, both are missed.
+It looks at the last 5 frames that showed our tags. If the height changed by more than 1.5 in over them, the HIVE is swinging. Once it stops changing, the height says which CELL is up. If that CELL is new, it counts one tip. If the tags are hidden during a tip, it is counted when they come back. If two tips happen while hidden, both are missed.
 
 ## Set up the Limelight (once)
 
 Do this on a laptop at http://limelight.local:5801. Practice only.
 
 1. Plug the Limelight into the Control Hub's **blue USB 3.0 port**. Limelight says to use that port. If the robot can't find the camera, check this first.
-2. In the robot configuration, its name must be `limelight`.
+2. In the robot configuration, its name must be `limelight`. With a wrong name, the OpMode stops with an error when you press Init.
 3. In pipeline 0:
    - Pipeline type: Fiducial Markers (AprilTags)
    - Family: 36h11
@@ -32,24 +32,32 @@ Do this on a laptop at http://limelight.local:5801. Practice only.
 
 ## Calibrate (about 15 minutes)
 
-Stand the robot **beside** the HIVE, facing it: center near (125, 72), front pointing at the HIVE (heading 180°). From there it can see tags with the HIVE tipped either way.
+Stand the robot **beside your own** HIVE, facing it. From there it can see tags with the HIVE tipped either way.
+
+| Alliance | Robot center | Heading |
+|---|---|---|
+| Blue | (125, 72) | 180° |
+| Red | (19, 72) | 0° |
 
 1. Measure the camera tilt and lens height on the robot. Fix them in `robot/Constants.java` if they differ from 49.8° and 9.1 in.
 2. Start "HIVE Test". Press **X** for blue or **B** for red, then Start.
 3. Tip the HIVE by hand so the **far** CELL is up. Hold still and press **A**.
 4. Tip it so the **audience** CELL is up. Hold still and press **Y**.
-5. Copy the four numbers from the log into `auto/AutoConstants.java`. If one says NaN, those tags weren't visible: move and try again.
-6. Check one height with a tape measure from the floor to the middle of a tag. If it is more than 2 in off, check the marker size first, then the tilt.
-7. Build again and do the checks below.
+5. Copy the four numbers from the log into `auto/AutoConstants.java`. If one says NaN, look at the log: "impossible readings" means the marker size or tilt is wrong. Otherwise those tags weren't visible, so move and try again.
+6. The log also shows the spread while holding still. It should be well under 1.5 in. If it isn't, tell us before changing `HIVE_STILL_INCHES`.
+7. Check one height with a tape measure from the floor to the middle of a tag. If it is more than 2 in off, check the marker size first, then the tilt.
+8. Build again and do the checks below.
 
 Up and down should be about 15 in apart. If they are less than 10 in apart, stop and tell us.
 
 ## Check that it works
 
+Before you press Start, set the HIVE like the start of a match: **far CELL up for blue, audience CELL up for red**. Otherwise Tips starts at 1, because the code counts the first change even if it didn't see it. You can press **dpad up** at any time to set Tips back to 0.
+
 | # | Do this | Expect |
 |---|---|---|
 | 1 | Hold still for 10 s | State doesn't change, rejected stays near 0 |
-| 2 | Tip the HIVE slowly | `SWINGING`, then the other side, Tips +1 |
+| 2 | Tip the HIVE at normal speed | `SWINGING`, then the other side, Tips +1 |
 | 3 | Push it partway and let it fall back | `SWINGING`, then the same side, Tips unchanged |
 | 4 | Tip it 10 times by hand | Tips goes up by exactly 10 |
 | 5 | Cover the lens | `UNKNOWN` within half a second, Tips unchanged |
@@ -58,7 +66,7 @@ Up and down should be about 15 in apart. If they are less than 10 in apart, stop
 | 8 | Shoot balls in until it tips | Same as 2. Watch whether the tip is called before the swing ends. |
 | 9 | Repeat 2 and 4 as the other alliance | Same |
 
-If a tip is called before the swing ends, raise `HIVE_FRAMES_TO_CONFIRM`.
+If a tip is called before the swing ends, lower `HIVE_STILL_INCHES` or raise `HIVE_FRAMES_TO_CONFIRM`.
 
 Write down: frames per second, frame age, the largest spread, and how long a tip takes.
 
@@ -84,10 +92,9 @@ These headings show all 4 tags of the raised CELL, from the same spots we shoot 
 
 ### Seeing a tip happen
 
-From a shooting spot the tags turn away when the HIVE tips, so the camera goes to `UNKNOWN`. To see the new position the robot must be beside the HIVE, about x = 108 to 135 and y = 60 to 84, facing it within about 30°. We already drive through there:
+From a shooting spot the tags turn away when the HIVE tips, so the camera goes to `UNKNOWN`. To see the new position the robot must be beside the HIVE, about x = 112 to 135 and y = 60 to 84, facing it within about 14° (heading 166 to 194° for blue). Closer than x = 112, the robot's front gets within 5 in of the HIVE base.
 
-- between flower 2 (125.5, 93) and shot 4
-- along the blue wall between (135, 77) and (135, 67), if the robot faces 180° instead of 270°
+**None of today's paths do this.** The easiest place to add it is along the blue wall between (135, 77) and (135, 67), if the robot faces 180° there instead of 270°. Path 7 only touches the edge of the area at its very start.
 
 Arriving at the next shooting spot on the other side also confirms the tip, because then the new raised CELL faces us.
 
