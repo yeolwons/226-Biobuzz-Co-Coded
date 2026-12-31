@@ -7,15 +7,15 @@
 ## The short answer
 
 - **Your order works, and it's the first plan that can reach 3 tips.** It needs FLOWER pickups and feeding at about 1 s each. With today's 2.0 s and 1.5 s waits, it gets 2.
-- **As drawn, the robot would hit things on 5 of the 6 paths.** All are fixed. It costs about 1 s more driving.
+- **As drawn, the robot goes into a wall, a FLOWER or the HIVE on 3 of the 6 paths,** and passes within 1.2 in on the other 3. All are fixed. It costs about 1 s more driving.
 - **The field is probably 141.5 in, not 144.** That explains the 2.8 in start gap. Please measure it.
-- **Going around the HIVE is as fast as going under it**, and safer. I made around the default. You decide.
+- **Going around the HIVE takes about as long as going under it**, with less risk. I made around the default. You decide.
 - **After the waits, accuracy decides everything.**
 
 ## Your decisions
 
 1. **Path 1: around or under?** (`FAST_DRIVE_UNDER_HIVE`)
-2. **Can a tip beat PARK?** If we hold the winning balls late, shoot them and maybe miss PARK: 20 points against 5. (`tipBeatsPark`, off now)
+2. **Can a tip beat PARK?** If we hold the winning balls late, shoot them and maybe miss PARK: 20 points against 5. With today's waits it is worth about 4 points a match, and 1 to 2 with 1 s waits. (`tipBeatsPark`, off now)
 3. **Shoot from the two corners, or from better spots?** Measure first, see below. (`shootFromCorners`, on now)
 
 ## Field size: which theory fits
@@ -45,7 +45,7 @@ Checked with the CAD size. Gaps are the smallest over both field sizes. Before i
 | 1 | 2.99 s | 3.17 s | **1.1 in into the back wall**, and 1.1 in into a HIVE leg | 2.0 in, HIVE | Start heading is 270°, back touching the wall. Goes around the HIVE. |
 | 1, under | | 3.23 s | | 2.1 in, HIVE leg | Moved toward the middle of the field |
 | 2 | 2.10 s | 2.76 s | **1.1 in into the FLOWER** with the arm | 2.6 in, FLOWER | Backs straight out 8.7 in first. Drives straight in for the last 11 in. |
-| 3 | 2.79 s | 3.04 s | **Clips the side FLOWER** while turning | 2.0 in, blue wall | Turn finishes 13 in before the FLOWER |
+| 3 | 2.79 s | 3.04 s | 0.4 in, wall. Still turning as it reaches the side FLOWER. | 2.0 in, blue wall | Turn finishes 13 in before the FLOWER |
 | 4 | 2.01 s | 1.84 s | 1.2 in, FLOWER | 3.3 in, FLOWER | Backs straight out first, then a shorter curve |
 | 5 | 1.18 s | 1.33 s | **0.7 in into the blue wall** | 2.5 in, blue wall | Turn finishes sooner |
 | 6 | 2.57 s | 2.51 s | 0.5 in, wall | 2.1 in, FLOWER | Parks facing 90° instead of 180°, so it doesn't turn beside the wall |
@@ -59,14 +59,16 @@ The path tool draws only the bar on the floor. In the official drawing, the legs
 
 ### Path 1 and the spill
 
-Our 3rd ball tips the HIVE. The balls fall about **1.0 to 2.0 s** after our 4th shot, on the far side of the HIVE. G409 says we can't catch them before they touch something else.
+Our 3rd ball tips the HIVE. The balls fall about **1.0 to 2.0 s** after our 4th shot, on the far side of the HIVE. G409 says we can't catch them before they touch something else. We drive off 0.4 s after the 4th shot, when the feed stops.
 
-| Choice | In the spill area | Time |
+| Choice | In the spill area | Path 1 time |
 |---|---|---|
-| Under, leave right away | 0.8 to 1.4 s: **balls land on the robot** | 3.2 s |
-| Under, skip the 4th shot and leave sooner | 0.4 to 1.0 s: out just as they fall, and no spare for a miss | 3.2 s |
-| Under, wait first | After 2.0 s: safe | 4.4 s |
-| **Around, leave right away** | 0.8 to 0.9 s: out before they fall | 3.2 s |
+| Under, leave right away | 1.2 to 1.8 s: **right through it** | 3.2 s |
+| Under, skip the 4th shot and leave sooner | 0.8 to 1.4 s: still in it, and no spare for a miss | 3.2 s |
+| Under, wait 0.8 s first | After 2.0 s: safe | 4.0 s |
+| **Around, leave right away** | 1.2 to 1.3 s: **clips the edge for 0.1 s** | 3.2 s |
+
+Around isn't perfectly clear of the spill, but it is in it for 0.1 s instead of 0.6 s. The manual's own example says one or two POLLEN landing on a robot that is driving by probably isn't a strategic violation. A ball could still bounce into the robot, so watch for that.
 
 ### The partner's balls
 
@@ -93,18 +95,19 @@ The two replacement spots are built. Using both costs about 2.4 s, which is enou
 
 ## Which route is better?
 
-Average tips over 1,000 random matches, and how many got 3. The random matches also vary the timing, how full a CELL must be, and whether balls are missing. Arm time (0.5 s) and tip time are included.
+Average tips over 1,000 random matches, and how many got 3. The random matches also vary the timing, how full a CELL must be, and whether balls are missing. Tip time and arm time (0.5 s, a guess) are included. The new route lowers the arm while driving in, but never while turning.
 
 | Accuracy | Old route, today's waits | New route, today's waits | Old route, 1 s waits | New route, 1 s waits |
 |---|---|---|---|---|
-| 80% | 1.42 | 1.37 | 1.55 | **1.69**, 2% get 3 |
-| 90% | 1.61 | 1.58 | 1.73 | **1.92**, 9% get 3 |
-| 95% | 1.70 | 1.68 | 1.81 | **2.07**, 17% get 3 |
-| 100% | 1.83 | 1.85 | 1.91 | **2.27**, 29% get 3 |
+| 80% | 1.42 | 1.35 | 1.55 | **1.68**, 1% get 3 |
+| 90% | 1.61 | 1.56 | 1.73 | **1.89**, 5% get 3 |
+| 95% | 1.70 | 1.67 | 1.81 | **2.02**, 11% get 3 |
+| 100% | 1.83 | 1.84 | 1.91 | **2.16**, 19% get 3 |
 
-- With today's waits the routes are about equal. **The new route only pays off with faster pickups and feeding.**
+- With today's waits the old route is slightly better. **The new route only pays off with faster pickups and feeding.**
 - A perfect run of the new route with 1 s waits gets 3 tips and parks at about 27 s.
-- Even at 100% accuracy 3 tips isn't certain, because in 48% of my random matches some balls are missing. That number is my guess, not data.
+- **3 tips is still rare**, even at 100% accuracy. One reason is that in 48% of my random matches some balls are missing. That number is my guess, not data.
+- **A slow arm ends it:** if the arm takes 1.0 s, no random match gets 3.
 
 ### The 3 improvements that raise the chance of 3 tips the most
 
@@ -112,15 +115,16 @@ I tried every set of three, from 90% accuracy and today's waits:
 
 | Set | Matches with 3 tips | Average |
 |---|---|---|
-| **FLOWER pickup in 1 s + drive 20% quicker + 95% accuracy** | **24%** | 2.16 |
-| Feed 4 balls in 1 s + drive 20% quicker + 95% accuracy | 22% | 2.12 |
-| FLOWER pickup in 1 s + feed in 1 s + 95% accuracy | 17% | 2.07 |
+| **95% accuracy + FLOWER pickup in 1 s + shooting while driving** | **24%** | 2.19 |
+| 95% accuracy + FLOWER pickup in 1 s + driving 20% quicker | 20% | 2.11 |
+| 95% accuracy + feed 4 balls in 1 s + driving 20% quicker | 17% | 2.07 |
 
-No single one gets there alone. If I had to pick an order: **pickup, then accuracy, then drive speed.** Shooting while driving added nothing once the others were done, so I'd leave it for later.
+- **Shooting while driving is the biggest single gain:** 13% get 3 with it alone, and none with any other one alone. But I simulated the best case, where it costs no time and no accuracy. It is also the hardest to build.
+- **My advice, in order: accuracy, then FLOWER pickup, then driving quicker.** Those are testing and tuning. Plan shooting while driving after that, as the next step for a third tip.
 
 ### Other findings
 
-- **Losing the Limelight costs 0.4 tips**, and we'd shoot at the wrong CELL about 2.6 times per match.
+- **Losing the Limelight costs 0.4 tips**, and we'd shoot about 2 balls per match at the wrong CELL.
 - **If the partner leaves nothing, we average 1.34.** The route depends on them.
 - **Driving quicker has a risk:** the camera gets less time to check tip 1 on the way past. In 5% of matches we never noticed that it hadn't tipped.
 
@@ -137,12 +141,25 @@ The camera math, "HIVE Test", the simulator and the docs now use a camera on the
 - **Fast turns:** frames are ignored while the turret turns faster than 90° per second. That limit is a placeholder.
 - **Beside the HIVE, aim at its middle,** not at a CELL. Then the camera sees tags whichever CELL is up. That's for Phase 4.
 - **18 in start size:** fine with the turret pointing forward, which it does at our start. If the camera reaches 5 in from the axis and the turret points backward, the robot is 18.2 in long. **Never start with the turret pointing back.**
-- **Cable:** this route uses turret angles from about -6° to 232°. The turret can turn 360°, so leave slack for all of it.
+- **Cable:** at the shooting spots the turret is between about -6° and 232°. It can turn 360°, so leave slack for all of it.
+- **Path 1 turns the turret all the way around.** The HIVE is on the robot's right, and partway past it the turret reaches its -90° limit. It then has to swing to the other side, and the camera sees nothing while it does. So tip 1 has to be checked before that, from the far side. The simulator includes this. Phase 4 must plan for it.
 
 ## Adjustable hood
 
-`ShotTable` turns a distance into an RPM and a hood angle, and every shot now waits for the turret, the shooter and the hood. `USE_ADJUSTABLE_HOOD` is false, so today's fixed hood works as before. All hood values are TODO. If it is turned on with one missing, the robot refuses to start.
+`ShotTable` turns a distance into an RPM and a hood angle, and every shot now waits for the turret, the shooter and the hood. `USE_ADJUSTABLE_HOOD` is false, so today's fixed hood works as before. All hood values are TODO. If it is turned on with one missing, `ThreeTipAuto` refuses to start.
+
+**Don't turn it on before Phase 4.** Nothing moves the hood yet, in auto or TeleOp.
 
 ## A crash we avoided
 
 Pedro's own piecewise headings can crash at the very end of a path made of several parts, because of rounding. That would have stopped the robot mid-match. Both routes now use our own small version (`Headings.java`), and a test reads every path right to its end.
+
+## Fixed after the review
+
+The read-only reviewer found no blockers, but it changed several of my conclusions. All of these are fixed, and the numbers above are the corrected ones:
+
+- "A tip beats PARK" did nothing for the third tip.
+- Shooting while driving was never really simulated, and I had wrongly advised leaving it for later.
+- The new route treated arm time as free, which made 3 tips look more likely than it is.
+- The spill timing left out the time between the 4th shot and driving off.
+- The turret can't follow the HIVE all the way along Path 1.
