@@ -25,19 +25,19 @@ public class Decision {
         this.reason = reason;
     }
 
-    static Decision collect(Source source, Place place, int balls, String reason) {
+    public static Decision collect(Source source, Place place, int balls, String reason) {
         return new Decision(Task.COLLECT, source, place, balls, 0, reason);
     }
 
-    static Decision shoot(Place place, int balls, String reason) {
+    public static Decision shoot(Place place, int balls, String reason) {
         return new Decision(Task.SHOOT, null, place, 0, balls, reason);
     }
 
-    static Decision waitHere(String reason) {
+    public static Decision waitHere(String reason) {
         return new Decision(Task.WAIT, null, null, 0, 0, reason);
     }
 
-    static Decision park(Place place, String reason) {
+    public static Decision park(Place place, String reason) {
         return new Decision(Task.PARK, null, place, 0, 0, reason);
     }
 

@@ -82,6 +82,12 @@ public enum Place {
         return inches;
     }
 
+    /** True if the last part has to be straight, because of a FLOWER or a wall in front of us. */
+    public boolean needsStraightApproach() {
+        return this == FAST_FLOWER_AUDIENCE || this == FAST_FLOWER_SIDE || this == FAST_CORNER || this == FAST_GARDEN
+                || this == FLOWER_AUDIENCE || this == FLOWER_SIDE;
+    }
+
     /** Backup route only: for a FLOWER, the lined-up spot to stop at first. Otherwise null. */
     public Place approach() {
         if (this == FLOWER_AUDIENCE) return FLOWER_AUDIENCE_APPROACH;

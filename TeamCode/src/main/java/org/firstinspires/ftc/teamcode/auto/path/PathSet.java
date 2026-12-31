@@ -10,9 +10,11 @@ import org.firstinspires.ftc.teamcode.auto.plan.Place;
 import org.firstinspires.ftc.teamcode.auto.plan.Route;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -21,11 +23,18 @@ import java.util.Map;
  */
 public abstract class PathSet {
     private static final double ALREADY_THERE_INCHES = 0.5;
+    /** On our side there's an open lane between the HIVE and the blue wall, this far from the center. */
+    private static final double LANE_INCHES = 45;
+    /** A live path turns in the lane, over at least this many inches. */
+    private static final double TURNING_INCHES = 20;
+    private static final double KEEP_HEADING_INCHES = 8;
+    private static final double CLEAR_OF_FLOWER_INCHES = 9;
 
     private final boolean blueAlliance;
     final Field field;
     private final Map<String, Path> paths = new LinkedHashMap<>();
     private final Map<String, Double> seconds = new HashMap<>();
+    private final Map<String, Path> toDoorway = new HashMap<>();
 
     PathSet(boolean blueAlliance, Field field) {
         this.blueAlliance = blueAlliance;
@@ -43,6 +52,11 @@ public abstract class PathSet {
         seconds.put(name(from, to), PathTimer.seconds(path));
     }
 
+    /** The same path, but it stops FAST_STRAIGHT_IN_INCHES before the FLOWER. */
+    void addToDoorway(Place from, Place to, Path path) {
+        toDoorway.put(name(from, to), path);
+    }
+
     Pose at(double blueX, double blueY) {
         return toField(blueX, blueY, 0);
     }
@@ -50,6 +64,11 @@ public abstract class PathSet {
     /** The path between two places. Null if we're already there, or if we didn't build one. */
     public Path get(Place from, Place to) {
         return paths.get(name(from, to));
+    }
+
+    /** The path to just in front of a FLOWER, for lowering the arm there. Null if there isn't one. */
+    public Path getToDoorway(Place from, Place to) {
+        return toDoorway.get(name(from, to));
     }
 
     /** Tells the planner how long each of these paths should take. */
@@ -74,20 +93,80 @@ public abstract class PathSet {
         return from + " -> " + to;
     }
 
-    /** Give up on this path after this long. Longer paths get more time. */
-    public double timeoutSeconds(Place from, Place to) {
-        return seconds.get(name(from, to)) * AutoConstants.PATH_TIMEOUT_TIMES_ESTIMATE
+    /** Give up on a path after this long. Longer paths get more time. */
+    public static double timeoutSeconds(Path path) {
+        return PathTimer.seconds(path) * AutoConstants.PATH_TIMEOUT_TIMES_ESTIMATE
                 + AutoConstants.PATH_TIMEOUT_EXTRA_SECONDS;
     }
 
     /**
-     * A straight line from wherever we are, or null if we're already there. Only for recovering
-     * from an unexpected position: it is NOT checked for collisions.
+     * A path from wherever we are, for when something went wrong. It goes sideways into the open lane
+     * beside the HIVE, along the lane while turning, then to the place. That is slow, but it stays away
+     * from the HIVE, FLOWERS and walls (LivePathTest).
+     *
+     * @param flower the FLOWER we may still be in, so we back straight out of it first. null if none
+     * @return null if we're already there, or if we're under the HIVE and there's no safe way
      */
-    public Path buildLive(Pose current, Place to) {
+    public Path buildLive(Pose current, Place to, Place flower) {
         Pose end = pose(to);
-        if (current.distance(end) < ALREADY_THERE_INCHES) return null; // Pedro can't make a 0 in line
-        return Paths.line(current, end).linear(current, end);
+        if (current.distance(end) < ALREADY_THERE_INCHES) return null;
+
+        Pose from = blueView(current);
+        double lane = field.centerInches + LANE_INCHES;
+        boolean underHive = Math.abs(from.y() - field.centerInches) < 32 && from.x() < field.centerInches + 31;
+        if (underHive) return null;
+
+        List<Pose> points = new ArrayList<>();
+        points.add(from);
+        double backOutInches = flower == null ? 0 : CLEAR_OF_FLOWER_INCHES - current.distance(pose(flower));
+        if (backOutInches > ALREADY_THERE_INCHES) points.add(along(from, -backOutInches));
+        Pose start = points.get(points.size() - 1);
+
+        Pose blueEnd = blueView(end);
+        Pose door = to.needsStraightApproach() ? along(blueEnd, -TURNING_INCHES * 0.6) : blueEnd;
+
+        // Sideways into the lane. If that leaves too little lane to turn in, go on a bit first, toward
+        // the middle of the field, and come back.
+        points.add(new Pose(lane, start.y(), start.heading()));
+        if (Math.abs(start.y() - door.y()) < TURNING_INCHES) {
+            double towardMiddle = door.y() > field.centerInches ? -1 : 1;
+            points.add(new Pose(lane, door.y() + towardMiddle * TURNING_INCHES, start.heading()));
+        }
+        points.add(new Pose(lane, door.y(), blueEnd.heading()));
+        points.add(door);
+        points.add(blueEnd);
+
+        List<Path> parts = new ArrayList<>();
+        for (int i = 1; i < points.size(); i++) {
+            Pose a = points.get(i - 1);
+            Pose b = points.get(i);
+            if (a.distance(b) < ALREADY_THERE_INCHES) continue; // Pedro can't make a 0 in line
+
+            Pose fieldA = toField(a.x(), a.y(), Math.toDegrees(a.heading()));
+            Pose fieldB = toField(b.x(), b.y(), Math.toDegrees(b.heading()));
+            Path line = Paths.line(fieldA, fieldB);
+            double turnBy = Math.IEEEremainder(b.heading() - a.heading(), 2 * Math.PI);
+            parts.add(line.heading(Headings.turn(fieldA.heading(), turnBy,
+                    Math.min(0.4, KEEP_HEADING_INCHES / a.distance(b)), 1)));
+        }
+        return parts.isEmpty() ? null : Paths.path(parts.toArray(new Path[0]));
+    }
+
+    /** The last straight part, from in front of a FLOWER into it. Null if we're already there. */
+    public Path straightTo(Pose current, Place to) {
+        Pose end = pose(to);
+        return current.distance(end) < ALREADY_THERE_INCHES ? null : Paths.line(current, end).constant(end);
+    }
+
+    /** Turns a real pose for red so it matches the blue spots. Blue stays the same. */
+    public Pose blueView(Pose pose) {
+        return blueAlliance ? pose
+                : new Pose(field.turn(pose.x()), field.turn(pose.y()), pose.heading() + Math.PI);
+    }
+
+    static Pose along(Pose pose, double inches) {
+        return new Pose(pose.x() + inches * Math.cos(pose.heading()),
+                pose.y() + inches * Math.sin(pose.heading()), pose.heading());
     }
 
     /** A place on the real field, for our alliance. */

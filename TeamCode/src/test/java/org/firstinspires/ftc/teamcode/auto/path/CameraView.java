@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.robot.Constants;
  * official HIVE drawing, the camera position in Constants and the Limelight 3A's 54.5 x 42 degree view.
  * It does not know about blur, lighting, or the HIVE frame getting in the way.
  */
-class CameraView {
+public class CameraView {
     private static final double HIVE_TILT = Math.toRadians(30);
     private static final double PIVOT_HEIGHT = 43.95;
     private static final double TAGS_FROM_PIVOT = 42.91 / 2 - (9.938 - 2.75);
@@ -44,6 +44,17 @@ class CameraView {
 
         return Math.max(tagsOnCell(camera, HiveCell.FAR, raised == HiveCell.FAR, field),
                 tagsOnCell(camera, HiveCell.AUDIENCE, raised == HiveCell.AUDIENCE, field));
+    }
+
+    /** Tags we can see on one CELL, with the turret at this angle (0 = robot front). */
+    public static int tagsOn(HiveCell cell, Pose robot, double turretDegrees, HiveCell raised, Field field) {
+        double aim = robot.heading() + Math.toRadians(turretDegrees);
+        double cos = Math.cos(robot.heading());
+        double sin = Math.sin(robot.heading());
+        Pose camera = new Pose(
+                robot.x() + Constants.TURRET_FORWARD_INCHES * cos + Constants.LIMELIGHT_FORWARD_OF_TURRET_INCHES * Math.cos(aim),
+                robot.y() + Constants.TURRET_FORWARD_INCHES * sin + Constants.LIMELIGHT_FORWARD_OF_TURRET_INCHES * Math.sin(aim), aim);
+        return tagsOnCell(camera, cell, raised == cell, field);
     }
 
     private static int tagsOnCell(Pose camera, HiveCell cell, boolean up, Field field) {

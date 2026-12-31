@@ -165,8 +165,11 @@ public class Planner {
         return best;
     }
 
-    private static int ballsAt(WorldState world, Source source) {
-        return Math.min(world.getRemaining(source), AutoConstants.MAX_BALLS_HELD - world.getPollenHeld());
+    private int ballsAt(WorldState world, Source source) {
+        int space = AutoConstants.MAX_BALLS_HELD - world.getPollenHeld();
+        int there = world.getRemaining(source);
+        if (!settings.countsBalls && there > space) return 0; // we couldn't stop at 4
+        return Math.min(there, space);
     }
 
     private boolean collectFits(WorldState world, Source source) {

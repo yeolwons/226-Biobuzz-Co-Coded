@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Plays whole matches. Every match must end parked, with nobody frozen and no rules broken.
@@ -120,8 +122,10 @@ public class MatchSimulatorTest {
 
         static Summary of(double accuracy, Change... changes) {
             Summary summary = new Summary();
-            for (int i = 0; i < RANDOM_MATCHES; i++) {
-                Result result = playSafely(randomMatch(i, accuracy, changes));
+            // Matches don't affect each other, so play them side by side. The order stays the same.
+            List<Result> results = IntStream.range(0, RANDOM_MATCHES).parallel()
+                    .mapToObj(i -> playSafely(randomMatch(i, accuracy, changes))).collect(Collectors.toList());
+            for (Result result : results) {
                 summary.matchesWithTips[Math.min(4, result.tips)]++;
                 if (result.mostBallsHeld > AutoConstants.MAX_BALLS_HELD) summary.matchesHoldingTooMany++;
                 summary.averageTips += (double) result.tips / RANDOM_MATCHES;

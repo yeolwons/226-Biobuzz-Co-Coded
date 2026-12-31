@@ -51,7 +51,7 @@ public class FastPathsTest {
         boolean besideWall = name.contains("START") || name.contains("CORNER") || name.contains("GARDEN");
 
         CollisionChecker.Contact contact = isFlower(from)
-                ? new CollisionChecker.Contact(16, 8.7, besideWall) // backing straight out, then lifting
+                ? new CollisionChecker.Contact(30, 8.7, besideWall) // backs straight out, then lifts while driving
                 : new CollisionChecker.Contact(0, 0, besideWall);
         // Coming in, the arm goes down for the last part. The last 9 in are straight into the FLOWER.
         double armFrom = to.equals("FAST_FLOWER_AUDIENCE") ? AutoConstants.FAST_ARM_DOWN_FROM_AUDIENCE_INCHES

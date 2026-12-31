@@ -19,6 +19,32 @@ public class AutoConstants {
     // TODO: shots that went in, nearest first: new ShotTable.Shot(distance in, RPM, hood degrees)
     public static final ShotTable.Shot[] HOOD_SHOTS = {};
 
+    // Added to every turret angle in auto. If "Shooting Spot Test" needs the same correction at every
+    // spot, put it here.
+    public static final double TURRET_TRIM_DEGREES = 0;
+
+    // ----- AutoExecutor -----
+    // TODO: these are first guesses. Check each one on the robot.
+    // The robot must be slower than this to shoot.
+    public static final double SHOOT_BELOW_INCHES_PER_SECOND = 3;
+    // The first shot also has to wait for the shooter to spin up from zero.
+    public static final double FIRST_SHOT_TIMEOUT_SECONDS = 3.0;
+    // If we run out of time to get ready, still shoot if we're at least this close. Otherwise don't.
+    public static final double LOOSE_TOLERANCE_RPM = 300;
+    public static final double LOOSE_TURRET_TOLERANCE_DEGREES = 4;
+    // After this many failed tries in a row, stop shooting and park.
+    public static final int MAX_FAILED_SHOTS = 2;
+    // Moving less than this for this long means something is blocking us.
+    public static final double STALL_INCHES = 1;
+    public static final double STALL_SECONDS = 1;
+    // After this many failed drives, stop collecting and park.
+    public static final int MAX_FAILED_DRIVES = 3;
+    // Run the intake only near the balls we want, so it doesn't pick up a 5th one on the way (G407).
+    public static final double INTAKE_ON_WITHIN_INCHES = 24;
+    public static final double INTAKE_OFF_AFTER_INCHES = 10;
+    // Switch everything off this long before AUTO ends (G403).
+    public static final double STOP_BEFORE_END_SECONDS = 0.1;
+
     // After this long we shoot anyway and say so on the Driver Station, so one bad reading
     // can't stop the whole auto.
     public static final double READY_TO_SHOOT_TIMEOUT_SECONDS = 2.0;
@@ -63,6 +89,10 @@ public class AutoConstants {
     // TODO: placeholder. Find the fastest turn where HIVE Test still reads the tags.
     public static final double HIVE_MAX_TURRET_DEGREES_PER_SECOND = 90;
 
+    // Within this distance of the field's center line (in y) we're beside the HIVE. There the turret looks
+    // at the HIVE's middle, because then we see tags whichever CELL is up.
+    public static final double BESIDE_HIVE_INCHES = 14;
+
     // How many new frames must agree before we believe it.
     public static final int HIVE_FRAMES_TO_CONFIRM = 5;
 
@@ -97,6 +127,12 @@ public class AutoConstants {
     // early. On the way to the side FLOWER it waits until the turn is done.
     public static final double FAST_ARM_DOWN_FROM_AUDIENCE_INCHES = 28;
     public static final double FAST_ARM_DOWN_FROM_SIDE_INCHES = 13;
+    // The last part into a FLOWER is this long and straight. If the arm needs longer than the drive
+    // gives it, the robot stops here until it's down.
+    public static final double FAST_STRAIGHT_IN_INCHES = 9;
+    // Leaving a FLOWER, back out this far before lifting the arm.
+    // TODO: check on the robot that it lifts without catching the FLOWER.
+    public static final double FAST_ARM_UP_AFTER_INCHES = 7.0;
     // The arm reaches 15.9 in, and the FLOWER starts about 5 in from the wall, so it must be all the way
     // down by here or it hits the FLOWER's pipes.
     public static final double FAST_ARM_DOWN_BY_INCHES = 6.1;
@@ -113,6 +149,7 @@ public class AutoConstants {
     public static final int PLAN_SAFE_TIPS = 2;
     public static final double PARK_MARGIN_SECONDS = 1.0;
     public static final double AT_PLACE_INCHES = 4.0;
+    public static final double AT_PLACE_DEGREES = 15;
 
     // TODO: these three depend on how long a real tip takes. Time it with HIVE Test.
     // Camera sees the HIVE hasn't tipped this long after the last ball: at least one missed.

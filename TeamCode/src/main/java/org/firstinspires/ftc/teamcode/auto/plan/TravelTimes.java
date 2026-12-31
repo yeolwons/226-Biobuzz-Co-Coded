@@ -57,23 +57,41 @@ public class TravelTimes {
 
     /** Time at the source: sitting at a FLOWER, or driving along or into a row of balls. */
     public double pickupSeconds(Route route, Source source) {
-        if (source.isFlower()) return flowerPickupSeconds + armWaitSeconds(route, source);
+        if (source.isFlower()) return flowerPickupSeconds + extraArmSeconds(route, source);
         if (route.from(source) == route.to(source)) return rowPickupSeconds;
         return driveSeconds(route.from(source), route.to(source));
     }
 
     /**
-     * BACKUP stops in front of the FLOWER while the arm goes down. FAST lowers it while driving in, but
-     * never while turning. It must be down before it reaches the FLOWER, so if the drive is quicker than
-     * the arm, the robot waits for the rest.
+     * True if the robot has to stop in front of this FLOWER to lower the arm. The arm must be down
+     * before it reaches the FLOWER, and FAST only lowers it on the straight part of the drive in. If
+     * that drive is quicker than the arm, we stop first. BACKUP always stops.
      */
-    private double armWaitSeconds(Route route, Source source) {
-        if (route == Route.BACKUP) return armSeconds;
+    public boolean stopsToLowerArm(Route route, Source source) {
+        if (route == Route.BACKUP) return true;
 
-        double lowerFrom = source == Source.FLOWER_AUDIENCE
+        double driving = secondsToStopFrom(lowerArmFromInches(source))
+                - secondsToStopFrom(AutoConstants.FAST_ARM_DOWN_BY_INCHES);
+        return armSeconds > driving;
+    }
+
+    /** FAST starts lowering the arm this far before the FLOWER. */
+    public static double lowerArmFromInches(Source source) {
+        return source == Source.FLOWER_AUDIENCE
                 ? AutoConstants.FAST_ARM_DOWN_FROM_AUDIENCE_INCHES : AutoConstants.FAST_ARM_DOWN_FROM_SIDE_INCHES;
-        double driving = secondsToStopFrom(lowerFrom) - secondsToStopFrom(AutoConstants.FAST_ARM_DOWN_BY_INCHES);
-        return Math.max(0, armSeconds - driving);
+    }
+
+    /** Time the arm adds to a FLOWER pickup. */
+    private double extraArmSeconds(Route route, Source source) {
+        if (!stopsToLowerArm(route, source)) return 0;
+        if (route == Route.BACKUP) return armSeconds; // its path times already include the stop
+
+        // Slow down to a stop, wait for the arm, then drive in, instead of driving straight in.
+        double in = AutoConstants.FAST_STRAIGHT_IN_INCHES;
+        double lowerFrom = lowerArmFromInches(source);
+        double slowDown = secondsToStopFrom(lowerFrom - in);
+        double driveIn = 2 * Math.sqrt(in / inchesPerSecondSquared) * drivingFactor;
+        return Math.max(slowDown, armSeconds) + driveIn - secondsToStopFrom(lowerFrom);
     }
 
     /** How long the last few inches take while slowing down to a stop. */

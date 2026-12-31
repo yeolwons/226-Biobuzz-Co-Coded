@@ -130,14 +130,14 @@ public class PathLibraryTest {
 
     @Test
     public void buildLiveCopesWithBeingThereAlready() {
-        assertNull(blue.buildLive(blue.pose(Place.START), Place.START));
-        assertNotNull(blue.buildLive(new Pose(110, 100, 0), Place.PARK));
+        assertNull(blue.buildLive(blue.pose(Place.START), Place.START, null));
+        assertNotNull(blue.buildLive(new Pose(110, 100, 0), Place.PARK, null));
     }
 
     @Test
     public void timeoutsLeaveRoomForASlowRobot() {
         double estimate = PathTimer.seconds(blue.get(Place.FLOWER_AUDIENCE, Place.SHOOT_FAR));
-        double timeout = blue.timeoutSeconds(Place.FLOWER_AUDIENCE, Place.SHOOT_FAR);
+        double timeout = PathSet.timeoutSeconds(blue.get(Place.FLOWER_AUDIENCE, Place.SHOOT_FAR));
         assertTrue(timeout > estimate * 1.25 && timeout < 7);
     }
 

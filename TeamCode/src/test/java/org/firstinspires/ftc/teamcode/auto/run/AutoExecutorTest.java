@@ -1,0 +1,261 @@
+package org.firstinspires.ftc.teamcode.auto.run;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.pedropathing.math.Pose;
+
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
+import org.firstinspires.ftc.teamcode.auto.path.PathSet;
+import org.firstinspires.ftc.teamcode.auto.plan.Decision;
+import org.firstinspires.ftc.teamcode.auto.plan.Place;
+import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
+import org.firstinspires.ftc.teamcode.auto.plan.Route;
+import org.firstinspires.ftc.teamcode.auto.plan.Source;
+import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Runs the real executor, planner and HIVE tracker against a pretend robot. Every test also checks
+ * the things that must always be true: see Match.run().
+ */
+public class AutoExecutorTest {
+    private static final double LOOP_SECONDS = PretendRobot.STEP_SECONDS;
+
+    /** One auto. Change its robot, settings or times before calling run(). */
+    private static class Match {
+        final boolean blue;
+        final PathSet paths;
+        final PlannerSettings settings = new PlannerSettings();
+        final TravelTimes times = new TravelTimes();
+        final PretendRobot robot;
+        final List<String> log = new ArrayList<>();
+        AutoExecutor executor;
+
+        Match(boolean blue, Route route, long seed) {
+            this.blue = blue;
+            settings.route = route;
+            paths = PathSet.forRoute(route, blue, Field.OURS);
+            paths.giveTimesTo(times);
+            robot = new PretendRobot(blue, route, paths, seed);
+        }
+
+        Match oneSecondWaits() {
+            times.flowerPickupSeconds = robot.pickupSeconds = 1;
+            times.secondsPerBall = robot.secondsPerBall = 0.25;
+            return this;
+        }
+
+        Match run() {
+            executor = new AutoExecutor(robot, paths, Field.OURS, blue, settings, times, log::add);
+            while (robot.now < AutoConstants.AUTO_SECONDS + 3) {
+                robot.step();
+                executor.update(robot.now);
+                if (robot.now >= AutoConstants.AUTO_SECONDS) {
+                    assertFalse("still running after AUTO (G403)\n" + this, robot.anythingOn());
+                }
+            }
+            assertEquals("" + this, AutoExecutor.Step.FINISHED, executor.getStep());
+            assertTrue("" + this, robot.problems.isEmpty());
+            assertEquals("shot while we could see it moving\n" + this, 0, robot.shotsWhileSeenSwinging);
+            return this;
+        }
+
+        boolean parked() {
+            Pose park = paths.pose(settings.route.park);
+            return robot.pose().distance(park) < AutoConstants.AT_PLACE_INCHES;
+        }
+
+        boolean logHas(String text) {
+            return log.toString().contains(text);
+        }
+
+        @Override
+        public String toString() {
+            return "tips " + robot.tips + ", problems " + robot.problems + "\n" + String.join("\n", log);
+        }
+    }
+
+    private static Match fast() {
+        return new Match(true, Route.FAST, 1);
+    }
+
+    // ----- When everything goes right -----
+
+    @Test
+    public void todaysWaitsGetTwoTipsAndPark() {
+        for (Route route : Route.values()) {
+            Match match = new Match(true, route, 1).run();
+            assertEquals("" + match, 2, match.robot.tips);
+            assertTrue("" + match, match.parked());
+            assertEquals("it knows how many", 2, match.executor.getWorld().getTips());
+        }
+    }
+
+    @Test
+    public void oneSecondWaitsGetThreeTipsAndPark() {
+        Match match = fast().oneSecondWaits().run();
+        assertEquals("" + match, 3, match.robot.tips);
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void redDoesExactlyTheSameAsBlue() {
+        for (Route route : Route.values()) {
+            Match blue = new Match(true, route, 7);
+            Match red = new Match(false, route, 7);
+            blue.robot.accuracy = red.robot.accuracy = 0.85;
+            assertEquals(blue.run().log, red.run().log);
+        }
+    }
+
+    // ----- When something goes wrong -----
+
+    @Test
+    public void aMissIsNoticedAndFixed() {
+        Match match = fast();
+        match.robot.tipLoad = AutoConstants.TIP_LOAD + 2; // like two misses at the first CELL
+        match.run();
+        assertTrue("" + match, match.robot.tips >= 1);
+        assertTrue("" + match, match.logHas("quickest way to fix a miss") || match.logHas("SHOOT 4 from FAST_SHOOT_FAR"));
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void worksWithoutTheLimelight() {
+        Match match = fast();
+        match.robot.cameraWorks = false;
+        match.run();
+        assertEquals("" + match, 2, match.robot.tips);
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void aBrokenShooterStopsShootingAndParks() {
+        Match match = fast();
+        match.robot.shooterWorks = false;
+        match.run();
+        assertEquals(0, match.robot.shots);
+        assertTrue("" + match, match.logHas("isn't working"));
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void aStuckTurretNeverShootsTheWrongWay() {
+        Match match = fast();
+        match.robot.turretWorks = false; // stuck pointing forward, which is nearly right at the start only
+        match.run();
+        assertTrue("" + match, match.robot.shots <= 4);
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void aShortBlockOnlyCostsTime() {
+        Match match = fast();
+        match.robot.blockedFrom = 4.5;
+        match.robot.blockedUntil = 5.2;
+        match.run();
+        assertTrue("" + match, match.robot.tips >= 1);
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void aLongBlockGivesUpOnThatTaskAndStillParks() {
+        Match match = fast();
+        match.robot.blockedFrom = 5;
+        match.robot.blockedUntil = 9;
+        match.run();
+        assertTrue("" + match, match.logHas("BLOCKED"));
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void blockedForeverStillSwitchesOffInTime() {
+        Match match = fast();
+        match.robot.blockedFrom = 5;
+        match.run(); // run() checks that everything is off
+        assertFalse(match.parked());
+    }
+
+    @Test
+    public void aSlowArmIsNeverRushed() {
+        Match match = fast();
+        match.robot.armSeconds = match.times.armSeconds = 1.2;
+        match.run(); // the pretend robot complains if the arm isn't down in time
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void missingPartnerBallsDontStopUs() {
+        Match match = fast();
+        match.robot.balls.put(Source.PARTNER, 0);
+        match.run();
+        assertTrue("" + match, match.robot.tips >= 1);
+        assertTrue("" + match, match.parked());
+    }
+
+    @Test
+    public void aTargetOfOneTipParksEarly() {
+        Match match = fast();
+        match.settings.targetTips = 1;
+        match.run();
+        assertEquals("" + match, 1, match.robot.tips);
+        assertTrue("" + match, match.parked());
+    }
+
+    /** Whatever happens, it ends switched off, never breaks a rule we can check, and almost always parks. */
+    @Test
+    public void randomTroubleAlwaysEndsSafely() {
+        int parked = 0;
+        int matches = 400;
+        for (int i = 0; i < matches; i++) {
+            Random random = new Random(i);
+            Match match = new Match(random.nextBoolean(), random.nextInt(4) == 0 ? Route.BACKUP : Route.FAST, i);
+            if (random.nextBoolean()) match.oneSecondWaits();
+            match.settings.tipBeatsPark = random.nextInt(4) == 0;
+            match.settings.shootFromCorners = random.nextBoolean();
+            match.robot.accuracy = 0.5 + 0.5 * random.nextDouble();
+            match.robot.slower = 0.9 + 0.35 * random.nextDouble();
+            match.robot.turretDegreesPerSecond = 120 + 300 * random.nextDouble();
+            match.robot.shooterRPMPerSecond = 1500 + 2500 * random.nextDouble();
+            match.robot.cameraWorks = random.nextInt(4) != 0;
+            match.robot.tipLoad = 7 + random.nextInt(3);
+            match.robot.tipDelaySeconds = 0.2 + random.nextDouble();
+            match.robot.swingSeconds = 0.6 + random.nextDouble();
+            if (random.nextInt(4) == 0) {
+                match.robot.blockedFrom = 25 * random.nextDouble();
+                match.robot.blockedUntil = match.robot.blockedFrom + 3 * random.nextDouble();
+            }
+            for (Source source : Source.values()) {
+                if (random.nextInt(8) == 0) match.robot.balls.put(source, 0);
+            }
+            match.run();
+            if (match.parked()) parked++;
+        }
+        assertTrue("parked in " + parked + " of " + matches, parked >= 0.9 * matches);
+    }
+
+    // ----- One task at a time, for the test OpModes -----
+
+    @Test
+    public void runsOnlyOneTaskAndStops() {
+        Match match = fast();
+        match.executor = new AutoExecutor(match.robot, match.paths, Field.OURS, true, match.settings, match.times, match.log::add);
+        match.executor.runOnly(Decision.collect(Source.FLOWER_AUDIENCE, Place.FAST_FLOWER_AUDIENCE, 4, "test"), 3);
+        match.robot.slower = 2.5; // low speed
+        for (double t = 0; t < 20; t += LOOP_SECONDS) {
+            match.robot.step();
+            match.executor.update(match.robot.now);
+        }
+        assertEquals("" + match, AutoExecutor.Step.FINISHED, match.executor.getStep());
+        assertFalse("" + match, match.robot.anythingOn());
+        assertEquals(0, match.robot.shots);
+        assertTrue(match.robot.pose().distance(match.paths.pose(Place.FAST_FLOWER_AUDIENCE)) < 1);
+    }
+}

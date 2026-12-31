@@ -14,6 +14,7 @@ public class PlannerTest {
     private static PlannerSettings backup() {
         PlannerSettings settings = new PlannerSettings();
         settings.route = Route.BACKUP;
+        settings.countsBalls = true;
         return settings;
     }
 

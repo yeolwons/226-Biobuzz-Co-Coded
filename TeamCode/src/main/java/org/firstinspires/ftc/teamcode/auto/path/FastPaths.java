@@ -4,6 +4,7 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
 
@@ -67,7 +68,7 @@ public class FastPaths extends PathSet {
         go(FAST_SHOOT_AUDIENCE, FAST_PARK, c(44, -40), c(57, -20));
         go(FAST_FLOWER_SIDE, FAST_CORNER, c(47.0, -42.3), c(64.5, -38.1));
         go(FAST_FLOWER_SIDE, FAST_FLOWER_AUDIENCE, c(44.6, -31.2), c(24.3, -29.6));
-        go(FAST_FLOWER_SIDE, FAST_GARDEN, c(44.2, 35.6), c(65.5, 46.2));
+        go(FAST_FLOWER_SIDE, FAST_GARDEN, c(41, 38), c(63.5, 43));
         go(FAST_FLOWER_SIDE, FAST_PARK, c(54.1, -20.7), c(59.9, -14.0));
         go(FAST_FLOWER_SIDE, FAST_SHOOT_AUDIENCE, c(40.1, -59.5), c(41.7, -31.8));
         go(FAST_FLOWER_SIDE, FAST_SHOOT_LAST, c(43.9, 23.7), c(41.4, 26.8));
@@ -95,10 +96,18 @@ public class FastPaths extends PathSet {
 
     private void go(Place from, Place to, Pose... pulls) {
         add(from, to, build(from, to, pulls));
+        if (to == FAST_FLOWER_AUDIENCE || to == FAST_FLOWER_SIDE) {
+            addToDoorway(from, to, build(from, to, false, pulls)); // for when we stop to lower the arm
+        }
     }
 
     /** Package-private so a test can try out other curves. */
     Path build(Place from, Place to, Pose... pulls) {
+        return build(from, to, true, pulls);
+    }
+
+    /** @param allTheWay false to stop before the straight part at the end */
+    private Path build(Place from, Place to, boolean allTheWay, Pose... pulls) {
         Pose start = pose(from);
         Pose end = pose(to);
         Pose out = along(start, -straightOut(from)); // backward
@@ -107,7 +116,7 @@ public class FastPaths extends PathSet {
         List<Path> parts = new ArrayList<>();
         if (straightOut(from) > 0) parts.add(Paths.line(start, out).constant(start));
         parts.add(turningCurve(out, in, start, Headings.turnBetween(from, to), turnAfter(from), turnBefore(to), pulls));
-        if (straightIn(to) > 0) parts.add(Paths.line(in, end).constant(end));
+        if (allTheWay && straightIn(to) > 0) parts.add(Paths.line(in, end).constant(end));
 
         return parts.size() == 1 ? parts.get(0) : Paths.path(parts.toArray(new Path[0]));
     }
@@ -135,7 +144,7 @@ public class FastPaths extends PathSet {
 
     /** Inches to drive straight in at the end. */
     private static double straightIn(Place place) {
-        if (place == FAST_FLOWER_AUDIENCE || place == FAST_FLOWER_SIDE) return 9;
+        if (place == FAST_FLOWER_AUDIENCE || place == FAST_FLOWER_SIDE) return AutoConstants.FAST_STRAIGHT_IN_INCHES;
         if (place == FAST_CORNER) return 11; // long enough for 4 balls in a line
         if (place == FAST_GARDEN) return 6;
         return 0;
@@ -153,10 +162,5 @@ public class FastPaths extends PathSet {
         if (place == FAST_CORNER || place == FAST_GARDEN) return 6;
         if (place == FAST_FLOWER_SIDE) return 4;
         return 0;
-    }
-
-    private static Pose along(Pose pose, double inches) {
-        return new Pose(pose.x() + inches * Math.cos(pose.heading()),
-                pose.y() + inches * Math.sin(pose.heading()), pose.heading());
     }
 }

@@ -116,6 +116,7 @@ public class MatchSimulator {
         x = route().start.blueX;
         y = route().start.blueY;
         drivingFrom = route().start;
+        setup.settings.countsBalls = setup.countsBalls;
         planner = new Planner(setup.settings, setup.times);
         world = new WorldState(setup.blueAlliance, setup.settings);
         partnerShotsLeft = setup.settings.partnerMode == PartnerMode.SHOOTS ? 4 : 0;

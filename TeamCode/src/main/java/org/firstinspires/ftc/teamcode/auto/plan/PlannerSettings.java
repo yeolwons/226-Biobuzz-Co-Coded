@@ -18,6 +18,11 @@ public class PlannerSettings {
      * and PARK is 5. False: always leave in time to park.
      */
     public boolean tipBeatsPark = false;
+    /**
+     * True only if a sensor counts the balls we pick up. We don't have one yet. Without it the intake
+     * can't stop at 4 (G407), so we never go for more balls than we have room for.
+     */
+    public boolean countsBalls = false;
     /** FAST only. See Route.shootingSpots(). */
     public boolean shootFromCorners = true;
     /** Go and shoot once we hold this many, even if it won't finish the tip. */

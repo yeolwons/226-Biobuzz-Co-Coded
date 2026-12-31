@@ -50,7 +50,7 @@ public class ShotTable {
         return 11.21947 * distanceInches + 3721.01098;
     }
 
-    /** @param distanceInches from the turret's axis to the CELL's opening, along the floor */
+    /** @param distanceInches measured the way Aimer.shotInches() does it */
     public Shot forDistance(double distanceInches) {
         if (!adjustableHood) {
             return new Shot(distanceInches, fixedHoodRPM(distanceInches), Double.NaN);
