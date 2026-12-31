@@ -11,6 +11,8 @@ import com.pedropathing.math.Pose;
 import java.util.function.Supplier;
 
 public class PoseStorage {
+    private static final double FIELD_CENTER_INCHES = 72.0;
+
     public static double xCoord;
     public static double yCoord;
     public static double heading;
@@ -49,9 +51,10 @@ public class PoseStorage {
         double pedroY = pedroPose.y();
         double pedroDeg = Math.toDegrees(pedroPose.heading());
 
-        // 180° flip of Pedro's [0, 144] visualizer frame with CCW-increasing heading
-        xCoord = 144.0 - pedroX;
-        yCoord = 144.0 - pedroY;
+        // Pedro: inches, origin at a field corner, 0 to 144.
+        // Pinpoint/TeleOp: inches, origin at the field center, -72 to 72, turned 180° from Pedro.
+        xCoord = FIELD_CENTER_INCHES - pedroX;
+        yCoord = FIELD_CENTER_INCHES - pedroY;
         heading = normalizeDegrees(pedroDeg + 180.0);
     }
     public static void updateFromRoadRunner(Pose2d rrPose) {
