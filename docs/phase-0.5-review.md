@@ -122,6 +122,8 @@ Repeat at (94, 15, 270°) with 205° and 195°.
 
 ## Part 3: Camera plan
 
+> **Decided after this review:** the Limelight stays fixed at the front, not on the turret. The paths will turn the robot to face the HIVE instead. See `docs/phase-1-hive-test.md`.
+
 ### Main result
 
 **No tilt fixes the front camera. It points the wrong way.** At the shooting spots the HIVE is to the right of or behind the robot, at 118°, 151°, 169° and 42° from the front. The Limelight 3A sees only 27° to each side.
