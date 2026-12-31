@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.teamcode.auto.ShotTable;
 import org.firstinspires.ftc.teamcode.robot.subsystems.RGBIndicator.RGBIndicator;
 import org.firstinspires.ftc.teamcode.robot.subsystems.drivetrain.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.subsystems.flowerintake.FlowerIntake;
@@ -158,7 +159,7 @@ public class Robot {
     }
 
     private double shooterRegression(double distance) {
-        return 11.21947 * distance + 3721.01098;
+        return ShotTable.fixedHoodRPM(distance);
     }
 
     // calculates the new ball velocity vector components for shooting on the move

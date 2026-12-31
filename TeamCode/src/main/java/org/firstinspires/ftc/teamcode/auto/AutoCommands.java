@@ -45,27 +45,30 @@ public class AutoCommands {
     }
 
     /**
-     * Waits until the shooter AND the turret are ready at the same moment.
+     * Waits until the shooter, the turret AND the hood are ready at the same moment.
      * If that takes longer than timeoutSeconds it gives up, and logs which one wasn't ready.
      */
     public static Command waitUntilReadyToShoot(BooleanSupplier shooterReady,
                                                 BooleanSupplier turretReady,
+                                                BooleanSupplier hoodReady,
                                                 double timeoutSeconds,
                                                 Consumer<String> log) {
         ElapsedTime timer = new ElapsedTime();
 
         return new CommandBuilder()
                 .setStart(timer::reset)
-                .setDone(() -> (shooterReady.getAsBoolean() && turretReady.getAsBoolean())
+                .setDone(() -> (shooterReady.getAsBoolean() && turretReady.getAsBoolean()
+                        && hoodReady.getAsBoolean())
                         || timer.seconds() >= timeoutSeconds)
                 .setEnd(endCondition -> {
                     boolean shooterOk = shooterReady.getAsBoolean();
                     boolean turretOk = turretReady.getAsBoolean();
 
-                    log.accept(String.format(Locale.US, "Ready wait %.2f s%s%s",
+                    log.accept(String.format(Locale.US, "Ready wait %.2f s%s%s%s",
                             timer.seconds(),
                             shooterOk ? "" : ", SHOOTER NOT READY",
-                            turretOk ? "" : ", TURRET NOT READY"));
+                            turretOk ? "" : ", TURRET NOT READY",
+                            hoodReady.getAsBoolean() ? "" : ", HOOD NOT READY"));
                 });
     }
 

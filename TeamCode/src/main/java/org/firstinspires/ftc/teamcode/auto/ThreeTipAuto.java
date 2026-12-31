@@ -15,6 +15,7 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import org.firstinspires.ftc.teamcode.auto.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.subsystems.flowerintake.FlowerIntake;
+import org.firstinspires.ftc.teamcode.robot.subsystems.hood.Hood;
 import org.firstinspires.ftc.teamcode.robot.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.pinpoint.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.subsystems.shooter.Shooter;
@@ -32,14 +33,16 @@ public class ThreeTipAuto extends OpMode {
     Transfer transfer;
     Turret turret;
     FlowerIntake flowerIntake;
+    Hood hood;
     Follower follower;
     PedroPaths paths;
 
-    /** Every shot goes through this. The turret and the shooter must both be ready. */
+    /** Every shot goes through this. The turret, the shooter and the hood must all be ready. */
     private Command waitUntilReadyToShoot() {
         return AutoCommands.waitUntilReadyToShoot(
                 () -> shooter.atTargetRPM(AutoConstants.SHOOTER_TOLERANCE_RPM),
                 () -> Math.abs(turret.getAngleError()) < AutoConstants.TURRET_TOLERANCE_DEGREES,
+                hood::isReady,
                 AutoConstants.READY_TO_SHOOT_TIMEOUT_SECONDS,
                 message -> telemetry.log().add(message + String.format(Locale.US,
                         " (turret off %.1f deg, %.0f of %.0f RPM)",
@@ -157,6 +160,7 @@ public class ThreeTipAuto extends OpMode {
         flowerIntake = new FlowerIntake(hardwareMap);
         flowerIntake.retractUp();
         flowerIntake.update();
+        hood = new Hood(hardwareMap); // does nothing until the adjustable hood is built
 
         telemetry.log().setCapacity(20); // enough lines for every wait and path in one auto
 

@@ -15,11 +15,12 @@ import java.util.List;
 public class ReadyToShootTest {
     private boolean shooterReady;
     private boolean turretReady;
+    private boolean hoodReady = true;
     private final List<String> log = new ArrayList<>();
 
     private Command start(double timeoutSeconds) {
         Command wait = AutoCommands.waitUntilReadyToShoot(
-                () -> shooterReady, () -> turretReady, timeoutSeconds, log::add);
+                () -> shooterReady, () -> turretReady, () -> hoodReady, timeoutSeconds, log::add);
         wait.start();
         return wait;
     }
@@ -37,6 +38,17 @@ public class ReadyToShootTest {
         assertFalse("turret alone is not enough", wait.done());
 
         shooterReady = true;
+        assertTrue(wait.done());
+    }
+
+    @Test
+    public void waitsForTheHoodToo() {
+        shooterReady = true;
+        turretReady = true;
+        hoodReady = false;
+        Command wait = start(60);
+        assertFalse(wait.done());
+        hoodReady = true;
         assertTrue(wait.done());
     }
 

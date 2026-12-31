@@ -4,10 +4,22 @@ import org.firstinspires.ftc.teamcode.auto.plan.Source;
 
 /** Every number you may need to tune for auto. Units are in the names. */
 public class AutoConstants {
-    // Ready to shoot: both must be true at the same moment.
+    // Ready to shoot: turret, shooter and hood must all be ready at the same moment.
     // These are the same values Shooter and Turret already use in their own wait commands.
     public static final double SHOOTER_TOLERANCE_RPM = 150;
     public static final double TURRET_TOLERANCE_DEGREES = 1.5;
+
+    // ----- Adjustable hood: NOT BUILT YET -----
+    // false = fixed hood, like today. Turn it on once every TODO below has a real value. If one is
+    // missing, the robot refuses to start instead of guessing.
+    public static final boolean USE_ADJUSTABLE_HOOD = false;
+    public static final double HOOD_MIN_DEGREES = Double.NaN; // TODO: measure
+    public static final double HOOD_MAX_DEGREES = Double.NaN; // TODO: measure
+    public static final double HOOD_SERVO_AT_MIN = Double.NaN; // TODO: servo position, 0 to 1
+    public static final double HOOD_SERVO_AT_MAX = Double.NaN; // TODO: servo position, 0 to 1
+    public static final double HOOD_MOVE_SECONDS = Double.NaN; // TODO: time for its longest move
+    // TODO: shots that went in, nearest first: new ShotTable.Shot(distance in, RPM, hood degrees)
+    public static final ShotTable.Shot[] HOOD_SHOTS = {};
 
     // After this long we shoot anyway and say so on the Driver Station, so one bad reading
     // can't stop the whole auto.

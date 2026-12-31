@@ -22,6 +22,9 @@ public class Constants {
 
     public static String flowerIntakeServo = "flowerIntake";
 
+    // TODO: the adjustable hood isn't built. Put its name from the robot configuration here.
+    public static String hoodServo = null;
+
     public static String RGBIndicator = " RGBIndicator";
 
 
