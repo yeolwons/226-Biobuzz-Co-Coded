@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.deadline;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
@@ -103,7 +104,16 @@ public class ThreeTipAuto extends OpMode {
 
         return sequential(
                 shooter.setTargetRPMCommand(FOURTH_FIFTH_SHOT_RPM),
-                drive("path5", paths.path5()),
+                deadline( // ends when path5 ends
+                        drive("path5", paths.path5()),
+                        // Back the arm out of the flower first, then lift it before the long turn.
+                        sequential(
+                                AutoCommands.waitUntilMoved(follower,
+                                        AutoConstants.FLOWER_BACK_OFF_INCHES),
+                                flowerIntake.retractUp()
+                        )
+                ),
+                flowerIntake.deployDown(), // the turn is done, so lower the arm for the next flower
                 drive("path6", paths.path6()),
                 waitMs(2000),
                 turret.setTargetAngleCommand(FOURTH_FIFTH_SHOT_ANGLE),

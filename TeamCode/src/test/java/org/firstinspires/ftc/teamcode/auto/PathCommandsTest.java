@@ -10,8 +10,11 @@ import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.behaviors.EndCondition;
+import com.pedropathing.ivy.commands.Commands;
+import com.pedropathing.ivy.groups.Groups;
 import com.pedropathing.localization.Localizer;
-import com.pedropathing.localization.MotionState;
+import com.pedropathing.localization
+.MotionState;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
 
@@ -25,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Uses the real Pedro follower with a pretend robot that only moves when the test moves it. */
-public class FollowWithTimeoutTest {
+public class PathCommandsTest {
     private final List<String> log = new ArrayList<>();
     private PretendLocalizer localizer;
     private PretendDrivetrain drivetrain;
@@ -91,6 +94,37 @@ public class FollowWithTimeoutTest {
         drive.end(EndCondition.NATURALLY);
         assertFalse("must not be stopped", follower.idle());
         assertFalse(log.get(0).contains("DID NOT FINISH"));
+    }
+
+    /** The same shape as path5: the arm lifts only after backing off, and path5 ends the group. */
+    @Test
+    public void armLiftsAfterBackingOffTheFlower() {
+        boolean[] armLifted = {false};
+        Pose flower = paths.path5().get(0);
+        follower.setPose(flower);
+
+        Command group = Groups.deadline(
+                AutoCommands.followWithTimeout(follower, paths.path5(), "path5", 60, log::add),
+                Groups.sequential(
+                        AutoCommands.waitUntilMoved(follower, 6),
+                        Commands.instant(() -> armLifted[0] = true)));
+        group.start();
+
+        follower.setPose(flower.withY(flower.y() + 3));
+        loop(group);
+        assertFalse("still in the flower", armLifted[0]);
+
+        follower.setPose(flower.withY(flower.y() + 7));
+        loop(group);
+        assertTrue("backed off, so lift", armLifted[0]);
+        assertFalse("path5 is still running", group.done());
+    }
+
+    private void loop(Command command) {
+        for (int i = 0; i < 4; i++) {
+            follower.update(0.02);
+            command.execute();
+        }
     }
 
     private static class PretendLocalizer implements Localizer {

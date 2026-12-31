@@ -3,10 +3,12 @@ package org.firstinspires.ftc.teamcode.auto;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.CommandBuilder;
+import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -65,5 +67,14 @@ public class AutoCommands {
                             shooterOk ? "" : ", SHOOTER NOT READY",
                             turretOk ? "" : ", TURRET NOT READY"));
                 });
+    }
+
+    /** Waits until the robot is this far from where it was when the command started. */
+    public static Command waitUntilMoved(Follower follower, double inches) {
+        AtomicReference<Pose> startPose = new AtomicReference<>();
+
+        return new CommandBuilder()
+                .setStart(() -> startPose.set(follower.pose()))
+                .setDone(() -> follower.pose().distance(startPose.get()) >= inches);
     }
 }

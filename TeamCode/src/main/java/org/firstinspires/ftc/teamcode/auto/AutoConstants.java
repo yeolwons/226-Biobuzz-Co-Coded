@@ -15,4 +15,9 @@ public class AutoConstants {
     // TODO: placeholder. Our longest path (path2, 114 in) is ESTIMATED at about 2.8 s.
     // Set this from the real path times that ThreeTipAuto logs on the Driver Station.
     public static final double PATH_TIMEOUT_SECONDS = 4.0;
+
+    // How far to back away from a flower before lifting the flower intake.
+    // The arm reaches about 5.4 in past the front of the robot (CAD, verify on robot).
+    // TODO: check on the robot that the arm lifts without catching the flower or the wall.
+    public static final double FLOWER_BACK_OFF_INCHES = 6.0;
 }
