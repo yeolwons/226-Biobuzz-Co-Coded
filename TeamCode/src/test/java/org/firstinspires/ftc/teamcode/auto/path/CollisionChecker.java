@@ -38,21 +38,24 @@ class CollisionChecker {
         }
     }
 
-    /** Where the flower arm is during a path. Distances are inches driven since the path started. */
-    static class Arm {
+    /** What may touch what during a path, and where the flower arm is. Distances are inches driven since the path started. */
+    static class Contact {
         /** The arm may be out until here. */
         final double outUntil;
         /** Until here the arm is meant to touch its FLOWER and the wall behind it. */
         final double touchingUntil;
+        /** Our side may touch the far wall, but only while we're parallel to it. */
+        final boolean besideFarWall;
 
-        Arm(double outUntil, double touchingUntil) {
+        Contact(double outUntil, double touchingUntil, boolean besideFarWall) {
             this.outUntil = outUntil;
             this.touchingUntil = touchingUntil;
+            this.besideFarWall = besideFarWall;
         }
     }
 
     /** @param shiftY moves the whole path, to check a robot that really starts closer to the far wall */
-    static Closest[] check(Path path, boolean blueAlliance, Arm arm, double shiftY) {
+    static Closest[] check(Path path, boolean blueAlliance, Contact contact, double shiftY) {
         Closest[] closest = new Closest[Obstacle.values().length];
         for (Obstacle obstacle : Obstacle.values()) closest[obstacle.ordinal()] = new Closest(obstacle);
 
@@ -65,10 +68,12 @@ class CollisionChecker {
             last = pose;
 
             // The robot's body must always keep clear of the walls. At a FLOWER, both may touch it.
-            checkOutline(pose, Constants.CENTER_TO_FRONT_INCHES, false, driven < arm.touchingUntil, closest);
-            if (driven < arm.outUntil) {
-                checkOutline(pose, Constants.CENTER_TO_FRONT_FLOWER_OUT_INCHES, driven < arm.touchingUntil,
-                        driven < arm.touchingUntil, closest);
+            boolean parallel = Math.abs(Math.sin(pose.heading())) < 0.01;
+            checkOutline(pose, Constants.CENTER_TO_FRONT_INCHES, contact.besideFarWall && parallel,
+                    driven < contact.touchingUntil, closest);
+            if (driven < contact.outUntil) {
+                checkOutline(pose, Constants.CENTER_TO_FRONT_FLOWER_OUT_INCHES, driven < contact.touchingUntil,
+                        driven < contact.touchingUntil, closest);
             }
         }
         return closest;

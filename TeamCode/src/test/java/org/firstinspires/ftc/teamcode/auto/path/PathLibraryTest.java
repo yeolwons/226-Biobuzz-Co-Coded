@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.auto.path;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.pedropathing.api.Paths;
@@ -36,6 +37,8 @@ public class PathLibraryTest {
     private static final int FRAMES_NEEDED = 2 * AutoConstants.HIVE_FRAMES_TO_CONFIRM;
 
     private static final String[] PATHS_THAT_LOOK = {
+            PathLibrary.name(Place.START, Place.SHOOT_AUDIENCE),
+            PathLibrary.name(Place.START, Place.FLOWER_AUDIENCE_APPROACH),
             PathLibrary.name(Place.GARDEN_END, Place.SHOOT_AUDIENCE),
             PathLibrary.name(Place.GARDEN_END, Place.FLOWER_AUDIENCE_APPROACH),
             PathLibrary.name(Place.SHOOT_FAR, Place.SHOOT_AUDIENCE),
@@ -58,17 +61,13 @@ public class PathLibraryTest {
     private final PathLibrary red = new PathLibrary(false);
 
     /** Driving into a FLOWER the arm is down all the way. Leaving, it is down while we back out. */
-    private static CollisionChecker.Arm armFor(String name) {
-        if (name.contains("_APPROACH -> ")) return new CollisionChecker.Arm(999, 999);
+    private static CollisionChecker.Contact contactFor(String name) {
+        if (name.contains("_APPROACH -> ")) return new CollisionChecker.Contact(999, 999, false);
         // Backing out is 9 in at the audience FLOWER and 7 in at the side one. Then it lifts until 16 in.
-        if (name.startsWith("FLOWER_AUDIENCE")) return new CollisionChecker.Arm(16, 8.9);
-        if (name.startsWith("FLOWER_SIDE")) return new CollisionChecker.Arm(16, 6.9);
-        return new CollisionChecker.Arm(0, 0);
-    }
-
-    /** Touching the far wall is on purpose at the start and along the GARDEN. */
-    private static double wallClearance(String name) {
-        return name.contains("START ->") && !name.startsWith("PARTNER") || name.contains("GARDEN") ? -0.05 : CLEARANCE_INCHES;
+        if (name.startsWith("FLOWER_AUDIENCE")) return new CollisionChecker.Contact(16, 8.9, name.contains("GARDEN"));
+        if (name.startsWith("FLOWER_SIDE")) return new CollisionChecker.Contact(16, 6.9, name.contains("GARDEN"));
+        // Touching the far wall is on purpose at the start and along the GARDEN.
+        return new CollisionChecker.Contact(0, 0, name.startsWith("START") || name.contains("GARDEN"));
     }
 
     private void checkAll(PathLibrary library, boolean blueAlliance) {
@@ -77,10 +76,8 @@ public class PathLibraryTest {
         for (Map.Entry<String, Path> entry : library.all().entrySet()) {
             for (double shift : SHIFTS_Y) {
                 for (CollisionChecker.Closest closest : CollisionChecker.check(
-                        entry.getValue(), blueAlliance, armFor(entry.getKey()), shift)) {
-                    double needed = closest.obstacle == CollisionChecker.Obstacle.WALL
-                            ? wallClearance(entry.getKey()) : CLEARANCE_INCHES;
-                    if (closest.inches < needed) {
+                        entry.getValue(), blueAlliance, contactFor(entry.getKey()), shift)) {
+                    if (closest.inches < CLEARANCE_INCHES) {
                         problems.append(String.format(Locale.US, "%n%s, shifted %.1f: %s",
                                 entry.getKey(), shift, closest));
                     }
@@ -102,7 +99,7 @@ public class PathLibraryTest {
 
     @Test
     public void theCheckerReallyCatchesCollisions() {
-        CollisionChecker.Arm noArm = new CollisionChecker.Arm(0, 0);
+        CollisionChecker.Contact noArm = new CollisionChecker.Contact(0, 0, false);
         Pose far = blue.pose(Place.SHOOT_FAR);
 
         Path throughHive = Paths.line(far, blue.pose(Place.FLOWER_AUDIENCE)).constant(far);
@@ -193,6 +190,19 @@ public class PathLibraryTest {
     }
 
     @Test
+    public void buildLiveCopesWithBeingThereAlready() {
+        assertNull(blue.buildLive(blue.pose(Place.START), Place.START));
+        assertNotNull(blue.buildLive(new Pose(110, 100, 0), Place.PARK));
+    }
+
+    @Test
+    public void timeoutsLeaveRoomForASlowRobot() {
+        double estimate = PathTimer.seconds(blue.get(Place.FLOWER_AUDIENCE, Place.SHOOT_FAR));
+        double timeout = blue.timeoutSeconds(Place.FLOWER_AUDIENCE, Place.SHOOT_FAR);
+        assertTrue(timeout > estimate * 1.25 && timeout < 7);
+    }
+
+    @Test
     public void timesLookSensible() {
         TravelTimes times = new TravelTimes();
         blue.giveTimesTo(times);
@@ -203,7 +213,7 @@ public class PathLibraryTest {
 
         for (Map.Entry<String, Path> entry : blue.all().entrySet()) {
             double seconds = PathTimer.seconds(entry.getValue());
-            assertTrue(entry.getKey() + " " + seconds, seconds > 0.3 && seconds < AutoConstants.PATH_TIMEOUT_SECONDS);
+            assertTrue(entry.getKey() + " " + seconds, seconds > 0.3 && seconds < 4.5);
         }
     }
 
@@ -222,13 +232,16 @@ public class PathLibraryTest {
                 int audience = 999;
                 for (double shift : SHIFTS_Y) {
                     CollisionChecker.Closest[] closest = CollisionChecker.check(
-                            entry.getValue(), true, armFor(entry.getKey()), shift);
+                            entry.getValue(), true, contactFor(entry.getKey()), shift);
                     for (int i = 0; i < 4; i++) least[i] = Math.min(least[i], closest[i].inches);
                     far = Math.min(far, CameraView.framesInARow(entry.getValue(), true, HiveCell.FAR, shift));
                     audience = Math.min(audience, CameraView.framesInARow(entry.getValue(), true, HiveCell.AUDIENCE, shift));
                 }
-                out.printf(Locale.US, "%-46s %6.2f %6.1f %6.1f %6.1f %6.1f  %d / %d%n", entry.getKey(),
-                        PathTimer.seconds(entry.getValue()), least[0], least[1], least[2], least[3], far, audience);
+                out.printf(Locale.US, "%-46s %6.2f", entry.getKey(), PathTimer.seconds(entry.getValue()));
+                for (double inches : least) { // "touch" means it touches on purpose the whole way
+                    out.printf(Locale.US, " %6s", inches == 999 ? "touch" : String.format(Locale.US, "%.1f", inches));
+                }
+                out.printf(Locale.US, "  %d / %d%n", far, audience);
             }
         }
         assertTrue(file.length() > 0);

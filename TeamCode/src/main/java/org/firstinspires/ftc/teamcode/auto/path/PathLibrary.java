@@ -5,6 +5,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.curves.Curve;
 import com.pedropathing.paths.interpolator.Interpolator;
+import com.pedropathing.paths.interpolator.PiecewiseInterpolator;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
@@ -27,6 +28,10 @@ import static org.firstinspires.ftc.teamcode.auto.plan.Place.*;
  * CELL is up.
  */
 public class PathLibrary {
+    private static final double ALREADY_THERE_INCHES = 0.5;
+    /** Next to the far wall, drive this far before starting to turn, or stop turning this far before. */
+    private static final double CLEAR_OF_WALL_INCHES = 6;
+
     private final boolean blueAlliance;
     private final Map<String, Path> paths = new LinkedHashMap<>();
     private final Map<String, Double> seconds = new HashMap<>();
@@ -46,6 +51,8 @@ public class PathLibrary {
         // The at() points pull the curve toward them, to keep it away from the HIVE.
         look(GARDEN_END, SHOOT_AUDIENCE, 0.30, 0.75, at(122, 95), at(116, 50));
         look(GARDEN_END, FLOWER_AUDIENCE_APPROACH, 0.30, 0.60, at(124, 92), at(124, 36));
+        look(START, SHOOT_AUDIENCE, 0.30, 0.75, at(122, 112), at(122, 45));
+        look(START, FLOWER_AUDIENCE_APPROACH, 0.30, 0.60, at(122, 112), at(130, 32));
         look(SHOOT_FAR, SHOOT_AUDIENCE, 0.20, 0.75, at(118, 95), at(118, 50));
         look(SHOOT_FAR, FLOWER_AUDIENCE_APPROACH, 0.20, 0.60, at(120, 92), at(126, 34));
         look(SHOOT_AUDIENCE, SHOOT_FAR, 0.25, 0.80, at(118, 50), at(118, 95));
@@ -62,13 +69,18 @@ public class PathLibrary {
         look(PARTNER_END, FLOWER_AUDIENCE_APPROACH, 0.35, 0.60, at(122, 72), at(118, 34));
 
         // ----- Not past the HIVE -----
+        curve(START, FLOWER_SIDE_APPROACH, at(101, 105));
+        curve(START, PARTNER_START, at(104, 112), at(122, 90));
         curve(GARDEN_END, SHOOT_FAR, at(127, 122));
         curve(GARDEN_END, FLOWER_SIDE_APPROACH);
+        curve(GARDEN_END, PARTNER_START, at(114, 108), at(124, 88));
         curve(FLOWER_SIDE, SHOOT_FAR, at(112, 93));
         curve(FLOWER_SIDE, PARTNER_START, at(112, 93), at(122, 80));
         curve(PARTNER_END, SHOOT_FAR);
         curve(PARTNER_END, FLOWER_SIDE_APPROACH, at(122, 72), at(110, 88));
         curve(SHOOT_FAR, GARDEN_START, at(100, 126));
+        curve(FLOWER_SIDE, GARDEN_START, at(112, 93), at(101, 112));
+        curve(PARTNER_END, GARDEN_START, at(116, 90), at(101, 112));
         curve(SHOOT_FAR, FLOWER_SIDE_APPROACH);
         curve(SHOOT_FAR, PARTNER_START, at(120, 86));
         curve(SHOOT_AUDIENCE, FLOWER_AUDIENCE_APPROACH);
@@ -83,7 +95,7 @@ public class PathLibrary {
         curve(PARTNER_END, PARK);
     }
 
-    /** The path between two places, or null if we didn't build one. Then use buildLive(). */
+    /** The path between two places. Null if we're already there, or if we didn't build one. */
     public Path get(Place from, Place to) {
         return paths.get(name(from, to));
     }
@@ -110,9 +122,19 @@ public class PathLibrary {
         return from + " -> " + to;
     }
 
-    /** A straight line from wherever we are. Only for recovering from an unexpected position. */
+    /** Give up on this path after this long. Longer paths get more time. */
+    public double timeoutSeconds(Place from, Place to) {
+        return seconds.get(name(from, to)) * AutoConstants.PATH_TIMEOUT_TIMES_ESTIMATE
+                + AutoConstants.PATH_TIMEOUT_EXTRA_SECONDS;
+    }
+
+    /**
+     * A straight line from wherever we are, or null if we're already there. Only for recovering
+     * from an unexpected position: it is NOT checked for collisions.
+     */
     public Path buildLive(Pose current, Place to) {
         Pose end = pose(to);
+        if (current.distance(end) < ALREADY_THERE_INCHES) return null; // Pedro can't make a 0 in line
         return Paths.line(current, end).linear(current, end);
     }
 
@@ -136,7 +158,12 @@ public class PathLibrary {
     /** A curve that turns evenly from the first heading to the last. With no at() points it's straight. */
     private void curve(Place from, Place to, Pose... controls) {
         Pose start = pose(leavingFrom(from));
-        save(from, to, points(start, to, controls).linear(start, pose(to)));
+        Path path = points(start, to, controls);
+        double turnFrom = isAtFarWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
+        double turnUntil = isAtFarWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
+
+        save(from, to, turnBetween(path, turnFrom, turnUntil, start.heading(), pose(to).heading(),
+                Interpolator.linear(start, pose(to))));
     }
 
     /** A curve that turns to face the HIVE, keeps facing it, then turns to the final heading. */
@@ -145,12 +172,32 @@ public class PathLibrary {
         Path path = points(start, to, controls);
         Pose hive = at(AutoConstants.HIVE_X_INCHES, AutoConstants.HIVE_Y_INCHES);
 
-        save(from, to, path.heading(Interpolator.piecewise()
-                .until(lookFrom, Interpolator.linear(
-                        start.heading(), headingToward(hive, path.curve, lookFrom)))
-                .until(lookUntil, Interpolator.facingPoint(hive))
-                .until(1.0, Interpolator.linear(
-                        headingToward(hive, path.curve, lookUntil), pose(to).heading()))));
+        double turnFrom = isAtFarWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
+        double turnUntil = isAtFarWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
+
+        PiecewiseInterpolator heading = Interpolator.piecewise();
+        if (turnFrom > 0) heading.until(turnFrom, Interpolator.constant(start));
+        heading.until(lookFrom, Interpolator.linear(start.heading(), headingToward(hive, path.curve, lookFrom)));
+        heading.until(lookUntil, Interpolator.facingPoint(hive));
+        heading.until(turnUntil, Interpolator.linear(
+                headingToward(hive, path.curve, lookUntil), pose(to).heading()));
+        if (turnUntil < 1) heading.until(1, Interpolator.constant(pose(to)));
+        save(from, to, path.heading(heading));
+    }
+
+    /** Holds the first heading, turns, then holds the last heading. */
+    private static Path turnBetween(Path path, double turnFrom, double turnUntil,
+                                    double firstHeading, double lastHeading, Interpolator turn) {
+        PiecewiseInterpolator heading = Interpolator.piecewise();
+        if (turnFrom > 0) heading.until(turnFrom, Interpolator.constant(firstHeading));
+        heading.until(turnUntil, turn);
+        if (turnUntil < 1) heading.until(1, Interpolator.constant(lastHeading));
+        return path.heading(heading);
+    }
+
+    /** Our side may be touching the far wall here, so turning right away would scrape it. */
+    private static boolean isAtFarWall(Place place) {
+        return place == START || place == GARDEN_START || place == GARDEN_END;
     }
 
     private Path points(Pose start, Place to, Pose... controls) {

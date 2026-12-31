@@ -13,8 +13,10 @@ import org.junit.Test;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
@@ -164,6 +166,41 @@ public class MatchSimulatorTest {
             for (Camera camera : Camera.values()) {
                 playSafely(randomMatch(i, 0.3, s -> s.camera = camera, s -> s.countsBalls = false));
             }
+        }
+    }
+
+    /** Every source order, late starts, every partner mode. playSafely() checks each drive has a path. */
+    @Test
+    public void everyDriveHasAPathWhateverWeChoose() {
+        List<Source[]> orders = new ArrayList<>();
+        addOrders(orders, Source.values().clone(), 0);
+        assertEquals(24, orders.size());
+
+        for (int i = 0; i < 4800; i++) {
+            Random random = new Random(i);
+            Setup setup = randomMatch(i, 0.3 + 0.7 * random.nextDouble());
+            setup.settings.sourceOrder = orders.get(i % 24);
+            setup.settings.partnerMode = PartnerMode.values()[random.nextInt(3)];
+            setup.settings.saveExtraBalls = random.nextInt(4) == 0;
+            setup.settings.partnerShotsDoneSeconds = 3 + random.nextInt(7);
+            setup.startDelaySeconds = random.nextInt(10);
+            setup.camera = Camera.values()[random.nextInt(4)];
+            playSafely(setup);
+        }
+    }
+
+    private static void addOrders(List<Source[]> orders, Source[] sources, int from) {
+        if (from == sources.length) {
+            orders.add(sources.clone());
+            return;
+        }
+        for (int i = from; i < sources.length; i++) {
+            Source swap = sources[from];
+            sources[from] = sources[i];
+            sources[i] = swap;
+            addOrders(orders, sources, from + 1);
+            sources[i] = sources[from];
+            sources[from] = swap;
         }
     }
 

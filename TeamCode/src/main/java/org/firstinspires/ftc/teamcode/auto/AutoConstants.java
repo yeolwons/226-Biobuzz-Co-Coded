@@ -13,10 +13,15 @@ public class AutoConstants {
     // can't stop the whole auto.
     public static final double READY_TO_SHOOT_TIMEOUT_SECONDS = 2.0;
 
-    // Longest time any one path may take before we give up on it and stop the wheels.
-    // TODO: placeholder. Our longest path (path2, 114 in) is ESTIMATED at about 2.8 s.
+    // ThreeTipAuto: longest time any one path may take before we give up on it and stop the wheels.
+    // TODO: placeholder. Its longest path (path2, 114 in) is ESTIMATED at about 3.1 s.
     // Set this from the real path times that ThreeTipAuto logs on the Driver Station.
     public static final double PATH_TIMEOUT_SECONDS = 4.0;
+
+    // PathLibrary: give up after this many times the estimated time, plus a bit for short paths.
+    // TODO: set these once we have real path times.
+    public static final double PATH_TIMEOUT_TIMES_ESTIMATE = 1.4;
+    public static final double PATH_TIMEOUT_EXTRA_SECONDS = 0.5;
 
     // How far to back away from a flower before lifting the flower intake.
     // The arm reaches about 5.4 in past the front of the robot (CAD, verify on robot).
