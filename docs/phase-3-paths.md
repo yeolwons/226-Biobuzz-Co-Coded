@@ -1,0 +1,109 @@
+# Phase 3: Waypoints, paths and collision checks
+
+**Nothing here has run on the robot**, and no auto uses these paths yet. `ThreeTipAuto` and its paths are unchanged. Times are estimates.
+
+![The main route in four steps](phase-3-paths.png)
+
+## Answer this first: where does the robot really start?
+
+The code says the robot starts at y = 135. Four separate clues say it is really about **2.8 in closer to the far wall**:
+
+| Clue | As coded | If 2.8 in closer |
+|---|---|---|
+| Rule G304: must touch the wall at the start | 2.8 in gap | Touching |
+| GARDEN balls sit against the far wall, y = 141 to 144 | Robot's side reaches 141.2, so it misses them | Reaches 144, so it gets them |
+| Side FLOWER is at y = 96 | Robot lines up at 93 | 95.8 |
+| Audience FLOWER | Robot's body would overlap it by 0.7 in | 2.1 in to spare |
+
+If that's right, `ThreeTipAuto` works because every spot was tuned with the same 2.8 in error. TeleOp then also starts 2.8 in off.
+
+**Please check:** place the robot the way you do for a match and measure from the far wall to the nearest side of the robot. If it's touching, the start should be y = 137.8, and every tuned y should go up by 2.8.
+
+**I haven't moved any numbers.** Every path passes the checks both ways, so either answer is safe.
+
+## What was built
+
+- **`auto/plan/Place.java`:** every named spot, with its heading, for blue.
+- **`auto/path/PathLibrary.java`:** every path the planner can ask for, built during init. Red is blue turned 180° around the middle of the field, so there is one set of numbers.
+- **`auto/path/PathTimer.java`:** estimates how long each path takes. The planner now uses these instead of straight-line guesses.
+
+### New headings, compared with ThreeTipAuto
+
+| Spot | Position | Old heading | New heading | Why |
+|---|---|---|---|---|
+| `SHOOT_FAR` | same | 270° | **235°** | Front camera sees all 4 tags of the CELL we shoot at |
+| `SHOOT_AUDIENCE` | same | 270° | **125°** | Same |
+| `FLOWER_AUDIENCE_APPROACH` | y = 24, was 23 | 270° | 270° | Room for the arm to clear the FLOWER |
+
+Shot angles aren't set here. With these headings the turret points nearly straight ahead at both spots.
+
+### The front camera now gets a long look
+
+On every drive between the two ends of the field, the robot turns to face the HIVE, keeps facing it, then turns to its next heading. That gives **12 to 40 pictures in a row**, whichever CELL is up. The tracker needs 5. The old Path 5 gave almost none.
+
+The cost is small: about 0.1 s on the drive to shot 2, and about 0.9 s on the drive back, part of which is backing straight out of the FLOWER.
+
+### Leaving a FLOWER
+
+The robot backs **straight out** before turning, 9 in at the audience FLOWER and 7 in at the side one. My first draft turned right away, and the check showed the arm swinging into the wall.
+
+## Collision checks
+
+`PathLibraryTest` drives the robot's outline along every path, for red and blue, and for both start positions. It fails and prints the path, the position and the obstacle if anything is closer than 2 in.
+
+It checks the walls, the whole HIVE base, all four FLOWERS and the other alliance's side. The arm counts as out until the robot is 16 in from the FLOWER, because we don't know how long it takes to lift.
+
+**Touching on purpose:**
+- the far wall, at the start and along the GARDEN
+- a FLOWER and the wall behind it, with the arm, while picking up
+
+The tightest gaps on the main route:
+
+| Path | HIVE | FLOWER | Wall |
+|---|---|---|---|
+| GARDEN to shot 2 | 5.4 | 6.0 | touching at the GARDEN |
+| Shot 2 to audience FLOWER | 16.2 | 6.4 | 11.6 |
+| Audience FLOWER to side FLOWER | 5.9 | 3.0 | 4.5 |
+| Side FLOWER to shot 4 | 8.5 | 4.3 | 8.0 |
+| Shot 4 to park | 10.6 | 8.7 | 6.3 |
+
+One rare path, side FLOWER to audience FLOWER, passes only **2.2 in** from the HIVE. The planner uses it in very few matches. The full table is in `TeamCode/build/reports/auto-paths.txt` after a test run.
+
+**What it can't check:** other robots, loose balls, how closely the robot really follows a path, and anything the CAD leaves out, like wires.
+
+## What the simulator says now
+
+These replace the Phase 2 numbers. Real curves, turns and stops take longer than straight lines.
+
+| 1,000 matches, 90% of shots go in | Phase 2 | Now |
+|---|---|---|
+| Average tips | 1.81 | **1.75** |
+| Perfect run | 2 tips, parked at 25.9 s | 2 tips, parked at **28.5 s** |
+| Front camera / turret camera | 1.81 / 1.81 | **1.75 / 1.74** |
+| Partner shoots from 6 s | 1.95 | **1.90** |
+| 3 tips, even with a shooting partner | 2% | **0%** |
+
+- **The front camera is as good as the turret**, now also when the partner shoots. It stays at the front, at the same 49.8° tilt.
+- **That still depends on the look on the way back** from the audience FLOWER. Without it, 1.75 drops to 1.44.
+- **3 tips isn't realistic** at these speeds. It takes 20% quicker driving, 1 s FLOWER pickups and 1 s feeding together, and even then only 5% of matches get 3.
+- **Only 1.5 s is spare** at the end of a perfect run.
+
+### A choice for you: partner's balls before the side FLOWER
+
+Your brief puts the partner's balls last. In the simulator, taking them **before** the side FLOWER raises the average from 1.75 to **1.84**. They are quicker to reach and don't need the arm, and it's easier to go back from there and fix a miss. But it only works if the partner really drops them. If nobody drops balls, the average is 1.33.
+
+I left your order as it is. It is one line to change: `PLAN_SOURCE_ORDER` in `AutoConstants.java`.
+
+## Bugs found while doing this
+
+- **The planner sometimes drove back to the start to shoot.** No path goes there. Fixed, and now a test fails if any simulated drive has no real path.
+- **My simulator let the camera see on every drive.** Now it uses each path's real view.
+
+## Test on the robot
+
+No auto uses these paths yet, so for now:
+
+1. **Measure the start**, as above.
+2. **Check two camera spots** with "HIVE Test". Put the robot by hand at (108.5, 121.5) facing 235° and at (108.5, 23) facing 125°. With the near CELL up, you should see 4 tags each time.
+3. **Check one look.** Push the robot by hand from (116, 50) to (120, 80), always facing the HIVE. It should show which CELL is up the whole way, and the state should not flicker.
+4. **Time the arm** going up and down. It must be up within about 7 in of driving after the robot has backed out.

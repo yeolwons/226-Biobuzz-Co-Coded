@@ -135,7 +135,7 @@ Both positions can only be seen from beside the HIVE, roughly y = 45 to 100.
 ### What I used
 
 - Limelight 3A view: 54.5° wide, 42° tall ([Limelight docs](https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-3a)). This matches the CAD report's 42° guess.
-- Official HIVE drawing. The HIVE's tilt isn't printed there. I worked out **about 30 to 33°** from the pivot height (43.95) and the lowest point (30.6).
+- Official HIVE drawing. I worked out a tilt of about 30 to 33°. **Correction:** Figure 9-10 prints it, and it is exactly **30°**. It also puts our HIVE's middle at x = 84.75, where I used 84. Neither changes the conclusions.
 - A tag counts as visible if all of it is in view, it is turned less than 65° away, and it is at least 16 pixels wide at 640x480. The 65° and 16 pixels are my own rule of thumb. I didn't model the HIVE frame blocking the view.
 
 ### Best mount: on the turret, tilted 35°
