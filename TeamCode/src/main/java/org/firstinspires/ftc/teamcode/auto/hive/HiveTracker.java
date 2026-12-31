@@ -2,8 +2,10 @@ package org.firstinspires.ftc.teamcode.auto.hive;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -11,15 +13,19 @@ import java.util.List;
  *
  * How it works, once per new camera frame:
  *   1. Ignore tags that aren't ours, and tags at impossible heights.
- *   2. Take the middle height of the tags on each CELL.
- *   3. High means that CELL is up. Low means the other one is up. In between means it's moving.
- *   4. After several matching frames in a row, believe it. If the raised CELL changed, that's a tip.
+ *   2. Turn the tag heights into one number, the lean. It is about +7.5 in when the far CELL is
+ *      up, about -7.5 in when the audience CELL is up, and 0 halfway.
+ *   3. Look at the last few leans. If they are still changing, the HIVE is SWINGING.
+ *   4. If they have stopped changing, the sign says which CELL is up. If that CELL is new,
+ *      count a tip.
  *
  * Plain Java with no robot code, so it can be tested on a laptop.
  */
 public class HiveTracker {
-    /** What one camera frame shows. */
-    private enum Look { FAR_UP, AUDIENCE_UP, MOVING, NOTHING }
+    private static final double FAR_HALFWAY_INCHES =
+            (AutoConstants.HIVE_FAR_TAGS_UP_INCHES + AutoConstants.HIVE_FAR_TAGS_DOWN_INCHES) / 2;
+    private static final double AUDIENCE_HALFWAY_INCHES =
+            (AutoConstants.HIVE_AUDIENCE_TAGS_UP_INCHES + AutoConstants.HIVE_AUDIENCE_TAGS_DOWN_INCHES) / 2;
 
     private final boolean blueAlliance;
 
@@ -28,8 +34,7 @@ public class HiveTracker {
     private boolean raisedCellConfirmed;
     private int tipCount;
 
-    private Look lastLook;
-    private int matchingFrames;
+    private final Deque<Double> recentLeans = new ArrayDeque<>();
     private double lastFrameId;
     private double lastSeenSeconds;
     private int rejectedCount;
@@ -47,13 +52,16 @@ public class HiveTracker {
     public void reset(HiveCell raisedCell) {
         this.raisedCell = raisedCell;
         raisedCellConfirmed = false;
-        state = HiveState.UNKNOWN;
         tipCount = 0;
-        lastLook = Look.NOTHING;
-        matchingFrames = 0;
         lastFrameId = Double.NaN;
         lastSeenSeconds = Double.NEGATIVE_INFINITY;
         rejectedCount = 0;
+        forgetWhatWeSaw();
+    }
+
+    private void forgetWhatWeSaw() {
+        state = HiveState.UNKNOWN; // raisedCell and tipCount keep their last known values
+        recentLeans.clear();
         farHeightInches = Double.NaN;
         audienceHeightInches = Double.NaN;
     }
@@ -71,24 +79,21 @@ public class HiveTracker {
 
         if (newFrame && frameAgeSeconds <= AutoConstants.HIVE_MAX_FRAME_AGE_SECONDS) {
             lastFrameId = frameId;
-            Look look = lookAt(tags);
+            double lean = measureLean(tags);
 
-            if (look != Look.NOTHING) {
+            if (!Double.isNaN(lean)) {
                 lastSeenSeconds = nowSeconds;
-                useLook(look);
+                useLean(lean);
             }
         }
 
         if (nowSeconds - lastSeenSeconds > AutoConstants.HIVE_LOST_SECONDS) {
-            state = HiveState.UNKNOWN; // raisedCell and tipCount keep their last known values
-            lastLook = Look.NOTHING;
-            matchingFrames = 0;
-            farHeightInches = Double.NaN;
-            audienceHeightInches = Double.NaN;
+            forgetWhatWeSaw();
         }
     }
 
-    private Look lookAt(List<TagSighting> tags) {
+    /** How far the HIVE leans, from the tag heights. NaN if this frame can't tell us. */
+    private double measureLean(List<TagSighting> tags) {
         List<Double> farHeights = new ArrayList<>();
         List<Double> audienceHeights = new ArrayList<>();
 
@@ -109,57 +114,54 @@ public class HiveTracker {
         farHeightInches = middle(farHeights);
         audienceHeightInches = middle(audienceHeights);
 
-        Look far = judge(farHeightInches, HiveCell.FAR,
-                AutoConstants.HIVE_FAR_TAGS_UP_INCHES, AutoConstants.HIVE_FAR_TAGS_DOWN_INCHES);
-        Look audience = judge(audienceHeightInches, HiveCell.AUDIENCE,
-                AutoConstants.HIVE_AUDIENCE_TAGS_UP_INCHES, AutoConstants.HIVE_AUDIENCE_TAGS_DOWN_INCHES);
+        // When one CELL goes up the other goes down, so the audience side is flipped.
+        double farLean = farHeightInches - FAR_HALFWAY_INCHES;
+        double audienceLean = AUDIENCE_HALFWAY_INCHES - audienceHeightInches;
 
-        if (far == Look.NOTHING) return audience;
-        if (audience == Look.NOTHING || far == audience) return far;
-        if (far == Look.MOVING || audience == Look.MOVING) return Look.MOVING;
+        if (Double.isNaN(farLean)) return audienceLean;
+        if (Double.isNaN(audienceLean)) return farLean;
 
-        rejectedCount++; // both up or both down can't happen, so this is a bad frame
-        return Look.NOTHING;
+        if (sideOf(farLean) * sideOf(audienceLean) < 0) {
+            rejectedCount++; // both up or both down can't happen, so this is a bad frame
+            return Double.NaN;
+        }
+        return (farLean + audienceLean) / 2;
     }
 
-    /** Which CELL is up, going only by the height of one CELL's tags. */
-    private Look judge(double heightInches, HiveCell cell, double upInches, double downInches) {
-        if (Double.isNaN(heightInches)) return Look.NOTHING;
-
-        double halfway = (upInches + downInches) / 2;
-        double band = AutoConstants.HIVE_MOVING_BAND_INCHES;
-
-        if (Math.abs(heightInches - halfway) <= band) return Look.MOVING;
-
-        HiveCell up = heightInches > halfway ? cell : cell.opposite();
-        return up == HiveCell.FAR ? Look.FAR_UP : Look.AUDIENCE_UP;
+    /** 1 if the far CELL is clearly up, -1 if the audience CELL is, 0 if it's in between. */
+    private static int sideOf(double leanInches) {
+        if (Math.abs(leanInches) <= AutoConstants.HIVE_MIDDLE_BAND_INCHES) return 0;
+        return leanInches > 0 ? 1 : -1;
     }
 
-    private void useLook(Look look) {
-        matchingFrames = look == lastLook ? matchingFrames + 1 : 1;
-        lastLook = look;
+    private void useLean(double lean) {
+        recentLeans.addLast(lean);
+        if (recentLeans.size() > AutoConstants.HIVE_FRAMES_TO_CONFIRM) {
+            recentLeans.removeFirst();
+        }
 
-        if (look == Look.MOVING) {
-            if (matchingFrames >= AutoConstants.HIVE_FRAMES_TO_CALL_MOVING) {
-                state = HiveState.SWINGING;
-            }
+        int side = sideOf(lean);
+        boolean changing = getRecentChangeInches() > AutoConstants.HIVE_STILL_INCHES;
+
+        if (changing || (side == 0 && isSteady())) {
+            state = HiveState.SWINGING;
+            return;
+        }
+        if (recentLeans.size() < AutoConstants.HIVE_FRAMES_TO_CONFIRM) {
+            return; // not enough frames yet to be sure
+        }
+        if (side == 0) {
+            state = HiveState.SWINGING; // stopped halfway, so it isn't safely up on either side
             return;
         }
 
-        HiveCell cell = look == Look.FAR_UP ? HiveCell.FAR : HiveCell.AUDIENCE;
-        HiveState steady = look == Look.FAR_UP ? HiveState.FAR_UP : HiveState.AUDIENCE_UP;
-
-        if (matchingFrames >= AutoConstants.HIVE_FRAMES_TO_CONFIRM) {
-            if (cell != raisedCell) {
-                tipCount++;
-            }
-            raisedCell = cell;
-            raisedCellConfirmed = true;
-            state = steady;
-        } else if (isSteady() && state != steady
-                && matchingFrames >= AutoConstants.HIVE_FRAMES_TO_CALL_MOVING) {
-            state = HiveState.SWINGING; // it has left the old position, but isn't confirmed yet
+        HiveCell nowRaised = side > 0 ? HiveCell.FAR : HiveCell.AUDIENCE;
+        if (nowRaised != raisedCell) {
+            tipCount++;
         }
+        raisedCell = nowRaised;
+        raisedCellConfirmed = true;
+        state = nowRaised == HiveCell.FAR ? HiveState.FAR_UP : HiveState.AUDIENCE_UP;
     }
 
     /** The middle value, so one bad reading doesn't matter. NaN if the list is empty. */
@@ -205,8 +207,10 @@ public class HiveTracker {
         return audienceHeightInches;
     }
 
-    public int getMatchingFrames() {
-        return matchingFrames;
+    /** How much the lean has changed over the last few frames. Near 0 when the HIVE is still. */
+    public double getRecentChangeInches() {
+        if (recentLeans.isEmpty()) return 0;
+        return Collections.max(recentLeans) - Collections.min(recentLeans);
     }
 
     /** Our tags at impossible heights, plus frames that made no sense. */

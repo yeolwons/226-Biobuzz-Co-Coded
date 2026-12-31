@@ -30,16 +30,19 @@ public class AutoConstants {
     public static final double HIVE_AUDIENCE_TAGS_UP_INCHES = 49.0;
     public static final double HIVE_AUDIENCE_TAGS_DOWN_INCHES = 34.0;
 
-    // Within this distance of halfway between up and down, the HIVE counts as moving.
-    public static final double HIVE_MOVING_BAND_INCHES = 3.0;
+    // Closer than this to halfway between up and down, neither CELL counts as up.
+    public static final double HIVE_MIDDLE_BAND_INCHES = 3.0;
+
+    // The HIVE is moving if the height changed more than this over the last few frames.
+    // TODO: check on the robot. It must be bigger than the "spread" HIVE Test shows when still.
+    public static final double HIVE_STILL_INCHES = 1.5;
 
     // Our tags can never be lower or higher than this, so such readings are ignored.
     public static final double HIVE_TAG_MIN_HEIGHT_INCHES = 25.0;
     public static final double HIVE_TAG_MAX_HEIGHT_INCHES = 60.0;
 
-    // New frames in a row that must agree. Raise CONFIRM if tips are called before the swing ends.
+    // How many new frames must agree before we believe it.
     public static final int HIVE_FRAMES_TO_CONFIRM = 5;
-    public static final int HIVE_FRAMES_TO_CALL_MOVING = 2;
 
     // Ignore frames older than this, and go to UNKNOWN after this long without seeing our tags.
     public static final double HIVE_MAX_FRAME_AGE_SECONDS = 0.25;

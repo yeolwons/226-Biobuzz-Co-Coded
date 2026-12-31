@@ -68,8 +68,7 @@ public class HiveTrackerTest {
             now += 0.01;
             tracker.update(now, 1, 0.05, bothBlue(UP));
         }
-        assertEquals(1, tracker.getMatchingFrames());
-        assertFalse(tracker.isSteady());
+        assertEquals(HiveState.UNKNOWN, tracker.getState());
     }
 
     @Test
@@ -109,11 +108,52 @@ public class HiveTrackerTest {
     }
 
     @Test
-    public void oneBadFrameChangesNothing() {
+    public void oneBadFrameOnlyPausesUs() {
         frames(10, bothBlue(UP));
         frames(1, bothBlue(DOWN));
-        assertEquals(HiveState.FAR_UP, tracker.getState());
+        assertEquals("hold fire to be safe", HiveState.SWINGING, tracker.getState());
         frames(5, bothBlue(UP));
+        assertEquals(HiveState.FAR_UP, tracker.getState());
+        assertEquals(0, tracker.getTipCount());
+    }
+
+    @Test
+    public void smallJitterIsStillSteady() {
+        frames(10, bothBlue(UP));
+        for (int i = 0; i < 40; i++) {
+            frames(1, bothBlue(UP + (i % 3 - 1) * 0.6));
+            assertEquals(HiveState.FAR_UP, tracker.getState());
+        }
+    }
+
+    /** The HIVE must never look steady while it is moving, for quick and slow swings. */
+    @Test
+    public void neverSteadyDuringASwing() {
+        for (double swingSeconds : new double[]{0.4, 0.7, 1.0, 1.5}) {
+            tracker = new HiveTracker(true);
+            frames(10, bothBlue(UP));
+
+            int steps = (int) Math.round(swingSeconds / SECONDS_PER_FRAME);
+            for (int i = 1; i < steps; i++) {
+                double far = UP - (UP - DOWN) * i / steps;
+                frames(1, bothBlue(far));
+                if (UP - far > 1.6) {
+                    assertFalse(swingSeconds + " s swing, far tags at " + far, tracker.isSteady());
+                }
+                assertEquals("no tip until it stops", 0, tracker.getTipCount());
+            }
+
+            frames(5, bothBlue(DOWN));
+            assertEquals(HiveState.AUDIENCE_UP, tracker.getState());
+            assertEquals(1, tracker.getTipCount());
+        }
+    }
+
+    @Test
+    public void stuckHalfwayIsNotSteady() {
+        frames(10, bothBlue(UP));
+        frames(30, bothBlue(42));
+        assertEquals(HiveState.SWINGING, tracker.getState());
         assertEquals(0, tracker.getTipCount());
     }
 

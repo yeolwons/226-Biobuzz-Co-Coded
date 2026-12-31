@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.auto.hive;
 
 public enum HiveState {
-    /** Not moving, far CELL up. */
+    /** Tag heights have stopped changing, far CELL up. */
     FAR_UP,
-    /** Not moving, audience CELL up. */
+    /** Tag heights have stopped changing, audience CELL up. */
     AUDIENCE_UP,
     /** Moving. Don't shoot. */
     SWINGING,

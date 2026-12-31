@@ -30,12 +30,14 @@ public class Limelight {
             Constants.LIMELIGHT_HEIGHT_INCHES,
             Constants.LIMELIGHT_TILT_UP_DEGREES);
     private int tagsWithout3D = 0;
+    private LLResult frame; // the newest frame, read once per loop by update()
 
     public Limelight(HardwareMap hardwareMap, Constants.AllianceColor allianceColor) {
         limelight = hardwareMap.get(Limelight3A.class, Constants.limelight);
         limelight.pipelineSwitch(0);
         limelight.setPollRateHz(100);
         limelight.start();
+        update();
 
         this.allianceColor = allianceColor;
     }
@@ -103,6 +105,14 @@ public class Limelight {
         limelight.pipelineSwitch(pipeline);
     }
 
+    /**
+     * Call once per loop, before the methods below. They all read this one frame, so the tags,
+     * the frame ID and the age always belong together.
+     */
+    public void update() {
+        frame = limelight.getLatestResult();
+    }
+
     /** True if the Limelight has sent data in the last 250 ms. */
     public boolean isConnected() {
         return limelight.isConnected();
@@ -110,18 +120,17 @@ public class Limelight {
 
     /** Changes every time the camera takes a new picture. */
     public double getFrameId() {
-        return limelight.getLatestResult().getTimestamp();
+        return frame.getTimestamp();
     }
 
-    /** Time since the picture was taken, including the Limelight's own processing. */
+    /** Time since this data arrived, plus the Limelight's own delay in taking and processing it. */
     public double getFrameAgeSeconds() {
-        LLResult result = limelight.getLatestResult();
-        double ageMs = result.getStaleness() + result.getCaptureLatency() + result.getTargetingLatency();
+        double ageMs = frame.getStaleness() + frame.getCaptureLatency() + frame.getTargetingLatency();
         return ageMs / 1000.0;
     }
 
     public int getPipelineIndex() {
-        return limelight.getLatestResult().getPipelineIndex();
+        return frame.getPipelineIndex();
     }
 
     /**
@@ -132,7 +141,7 @@ public class Limelight {
         List<TagSighting> sightings = new ArrayList<>();
         tagsWithout3D = 0;
 
-        for (LLResultTypes.FiducialResult fiducial : limelight.getLatestResult().getFiducialResults()) {
+        for (LLResultTypes.FiducialResult fiducial : frame.getFiducialResults()) {
             Position position = fiducial.getTargetPoseCameraSpace().getPosition().toUnit(DistanceUnit.INCH);
 
             if (position.z <= 0) { // zero when 3D is off. A real tag is always in front of the lens.

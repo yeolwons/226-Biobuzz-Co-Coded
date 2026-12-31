@@ -21,6 +21,7 @@ import java.util.Locale;
 @TeleOp(name = "HIVE Test", group = "Test")
 public class HiveTestOpMode extends OpMode {
     private static final int CALIBRATION_FRAMES = 30;
+    private static final double CALIBRATION_TIMEOUT_SECONDS = 10;
 
     private Limelight limelight;
     private HiveTracker tracker;
@@ -34,6 +35,8 @@ public class HiveTestOpMode extends OpMode {
 
     private HeightRecorder recorder; // null when not recording
     private HiveCell recordingCell;
+    private double recordingStarted;
+    private int rejectedBeforeRecording;
 
     @Override
     public void init() {
@@ -44,12 +47,13 @@ public class HiveTestOpMode extends OpMode {
 
     @Override
     public void init_loop() {
+        limelight.update();
         if (gamepad1.xWasPressed()) chooseAlliance(true);
         if (gamepad1.bWasPressed()) chooseAlliance(false);
 
         telemetry.addData("Alliance", "%s   (X = blue, B = red)", blueAlliance ? "BLUE" : "RED");
         telemetry.addData("Limelight", limelight.isConnected()
-                ? "connected" : "NOT CONNECTED: check the blue USB port and the name 'limelight'");
+                ? "connected" : "NOT CONNECTED: wait 20 s, then check the blue USB port");
         telemetry.update();
     }
 
@@ -67,6 +71,7 @@ public class HiveTestOpMode extends OpMode {
     @Override
     public void loop() {
         double now = getRuntime();
+        limelight.update();
         double frameId = limelight.getFrameId();
         boolean newFrame = frameId != lastFrameId;
         List<TagSighting> tags = limelight.getTagSightings();
@@ -77,6 +82,7 @@ public class HiveTestOpMode extends OpMode {
             framesThisSecond++;
             record();
         }
+        checkRecordingTimeout(now);
         countFrames(now);
         logStateChange(now);
         readButtons();
@@ -96,6 +102,8 @@ public class HiveTestOpMode extends OpMode {
     private void startRecording(HiveCell raisedCell) {
         recordingCell = raisedCell;
         recorder = new HeightRecorder(CALIBRATION_FRAMES);
+        recordingStarted = getRuntime();
+        rejectedBeforeRecording = tracker.getRejectedCount();
     }
 
     private void record() {
@@ -109,7 +117,24 @@ public class HiveTestOpMode extends OpMode {
                     farUp ? "UP" : "DOWN", recorder.getFarAverage()));
             telemetry.log().add(String.format(Locale.US, "HIVE_AUDIENCE_TAGS_%s_INCHES = %.1f  (spread %.1f)",
                     farUp ? "DOWN" : "UP", recorder.getAudienceAverage(), recorder.getSpreadInches()));
+            warnIfRejected();
             recorder = null;
+        }
+    }
+
+    private void checkRecordingTimeout(double now) {
+        if (recorder != null && now - recordingStarted > CALIBRATION_TIMEOUT_SECONDS) {
+            telemetry.log().add("Recording stopped: only " + recorder.getFrames() + " good frames");
+            warnIfRejected();
+            recorder = null;
+        }
+    }
+
+    /** Heights that can't be right usually mean the marker size or the camera tilt is wrong. */
+    private void warnIfRejected() {
+        int rejected = tracker.getRejectedCount() - rejectedBeforeRecording;
+        if (rejected > 0) {
+            telemetry.log().add(rejected + " impossible readings: check marker size and tilt");
         }
     }
 
@@ -152,9 +177,9 @@ public class HiveTestOpMode extends OpMode {
             telemetry.addLine("TAG SEEN BUT NO 3D POSITION: turn on Full 3D in the pipeline");
         }
 
-        telemetry.addData("Frame", "age %.0f ms, %d per second, %d matching, %d rejected",
+        telemetry.addData("Frame", "age %.0f ms, %d per second, change %.1f in, %d rejected",
                 limelight.getFrameAgeSeconds() * 1000, framesPerSecond,
-                tracker.getMatchingFrames(), tracker.getRejectedCount());
+                tracker.getRecentChangeInches(), tracker.getRejectedCount());
         telemetry.addData("Limelight", "%s, pipeline %d",
                 limelight.isConnected() ? "connected" : "NOT CONNECTED", limelight.getPipelineIndex());
 
