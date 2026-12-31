@@ -1,0 +1,13 @@
+package org.firstinspires.ftc.teamcode.auto;
+
+/** Every number you may need to tune for auto. Units are in the names. */
+public class AutoConstants {
+    // Ready to shoot: both must be true at the same moment.
+    // These are the same values Shooter and Turret already use in their own wait commands.
+    public static final double SHOOTER_TOLERANCE_RPM = 150;
+    public static final double TURRET_TOLERANCE_DEGREES = 1.5;
+
+    // After this long we shoot anyway and say so on the Driver Station, so one bad reading
+    // can't stop the whole auto.
+    public static final double READY_TO_SHOOT_TIMEOUT_SECONDS = 2.0;
+}

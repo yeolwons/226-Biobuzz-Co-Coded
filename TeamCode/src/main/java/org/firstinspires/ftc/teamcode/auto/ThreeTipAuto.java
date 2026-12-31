@@ -20,6 +20,8 @@ import org.firstinspires.ftc.teamcode.robot.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.robot.subsystems.transfer.Transfer;
 import org.firstinspires.ftc.teamcode.robot.subsystems.turret.Turret;
 
+import java.util.Locale;
+
 @Autonomous(name="ThreeTipAuto", group="!Auto")
 public class ThreeTipAuto extends OpMode {
     private final double TRANSFER_SPEED = 1.0;
@@ -31,6 +33,18 @@ public class ThreeTipAuto extends OpMode {
     Follower follower;
     PedroPaths paths;
 
+    /** Every shot goes through this. The turret and the shooter must both be ready. */
+    private Command waitUntilReadyToShoot() {
+        return AutoCommands.waitUntilReadyToShoot(
+                () -> shooter.atTargetRPM(AutoConstants.SHOOTER_TOLERANCE_RPM),
+                () -> Math.abs(turret.getAngleError()) < AutoConstants.TURRET_TOLERANCE_DEGREES,
+                AutoConstants.READY_TO_SHOOT_TIMEOUT_SECONDS,
+                message -> telemetry.log().add(message + String.format(Locale.US,
+                        " (turret off %.1f deg, %.0f of %.0f RPM)",
+                        turret.getAngleError(), shooter.getCurrentRPM(), shooter.getTargetRPM()))
+        );
+    }
+
     private Command firstShot() {
         int FIRST_SHOT_RPM = 4300;
         int FIRST_SHOT_ANGLE = 255;
@@ -38,7 +52,7 @@ public class ThreeTipAuto extends OpMode {
         return sequential(
                 shooter.setTargetRPMCommand(FIRST_SHOT_RPM),
                 turret.setTargetAngleCommand(FIRST_SHOT_ANGLE),
-                shooter.waitUntilAtSpeedCommand(2),
+                waitUntilReadyToShoot(),
                 parallel(
                         intake.startIntake(1),
                         transfer.runForSeconds(1.5, TRANSFER_SPEED)
@@ -53,7 +67,7 @@ public class ThreeTipAuto extends OpMode {
                 follow(follower, paths.path1()),
                 follow(follower, paths.path2()),
                 turret.setTargetAngleCommand(SECOND_SHOT_ANGLE),
-                shooter.waitUntilAtSpeedCommand(2),
+                waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED)
         );
     }
@@ -67,7 +81,7 @@ public class ThreeTipAuto extends OpMode {
                 follow(follower, paths.path3()),
                 follow(follower, paths.path4()),
                 waitMs(2000),
-                shooter.waitUntilAtSpeedCommand(2),
+                waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED)
         );
     }
@@ -83,7 +97,7 @@ public class ThreeTipAuto extends OpMode {
                 waitMs(2000),
                 turret.setTargetAngleCommand(FOURTH_FIFTH_SHOT_ANGLE),
                 follow(follower, paths.path7()),
-                shooter.waitUntilAtSpeedCommand(2),
+                waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED),
                 flowerIntake.retractUp()
         );
@@ -94,7 +108,7 @@ public class ThreeTipAuto extends OpMode {
                 follow(follower, paths.path8()),
                 follow(follower, paths.path9()),
                 follow(follower, paths.path10()),
-                shooter.waitUntilAtSpeedCommand(2),
+                waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED),
                 follow(follower, paths.path11())
         );
@@ -121,6 +135,8 @@ public class ThreeTipAuto extends OpMode {
         flowerIntake = new FlowerIntake(hardwareMap);
         flowerIntake.retractUp();
         flowerIntake.update();
+
+        telemetry.log().setCapacity(20); // enough lines for every wait and path in one auto
 
         Scheduler.reset();
         paths = new PedroPaths();
