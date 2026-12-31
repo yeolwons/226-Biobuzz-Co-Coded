@@ -25,8 +25,10 @@ public class Limelight {
     private static final Set<Integer> RED_HIVE_IDS  = Set.of(30, 31, 32, 33, 34, 35, 36, 37);
 
     private final CameraMount mount = new CameraMount(
-            Constants.LIMELIGHT_FORWARD_INCHES,
-            Constants.LIMELIGHT_LEFT_INCHES,
+            Constants.TURRET_FORWARD_INCHES,
+            Constants.TURRET_LEFT_INCHES,
+            Constants.LIMELIGHT_FORWARD_OF_TURRET_INCHES,
+            Constants.LIMELIGHT_LEFT_OF_TURRET_INCHES,
             Constants.LIMELIGHT_HEIGHT_INCHES,
             Constants.LIMELIGHT_TILT_UP_DEGREES);
     private int tagsWithout3D = 0;
@@ -136,8 +138,10 @@ public class Limelight {
     /**
      * Every tag in the newest frame, measured from the robot. Both alliances' tags are included.
      * The pipeline must have "Full 3D" on and the tag size set to 82.55 mm (3.25 in).
+     *
+     * @param turretDegrees which way the turret points, from Turret.getCurrentAngle()
      */
-    public List<TagSighting> getTagSightings() {
+    public List<TagSighting> getTagSightings(double turretDegrees) {
         List<TagSighting> sightings = new ArrayList<>();
         tagsWithout3D = 0;
 
@@ -149,7 +153,7 @@ public class Limelight {
                 continue;
             }
 
-            sightings.add(mount.locate(fiducial.getFiducialId(), position.x, position.y, position.z));
+            sightings.add(mount.locate(fiducial.getFiducialId(), position.x, position.y, position.z, turretDegrees));
         }
         return sightings;
     }

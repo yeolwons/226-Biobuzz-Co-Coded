@@ -48,6 +48,11 @@ public class AutoConstants {
     public static final double HIVE_TAG_MIN_HEIGHT_INCHES = 25.0;
     public static final double HIVE_TAG_MAX_HEIGHT_INCHES = 60.0;
 
+    // The camera is on the turret. Ignore frames taken while the turret turns faster than this,
+    // because they blur.
+    // TODO: placeholder. Find the fastest turn where HIVE Test still reads the tags.
+    public static final double HIVE_MAX_TURRET_DEGREES_PER_SECOND = 90;
+
     // How many new frames must agree before we believe it.
     public static final int HIVE_FRAMES_TO_CONFIRM = 5;
 

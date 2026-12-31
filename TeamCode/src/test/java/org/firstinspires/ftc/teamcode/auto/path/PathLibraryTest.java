@@ -11,7 +11,6 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
-import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
 import org.firstinspires.ftc.teamcode.auto.plan.Source;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
@@ -33,30 +32,6 @@ import java.util.Map;
 public class PathLibraryTest {
     private static final double CLEARANCE_INCHES = 2;
     private static final Field[] FIELDS = {new Field(141.5), new Field(144)};
-    /** HiveTracker needs 5. Twice that leaves room for blurry frames. */
-    private static final int FRAMES_NEEDED = 2 * AutoConstants.HIVE_FRAMES_TO_CONFIRM;
-
-    private static final String[] PATHS_THAT_LOOK = {
-            PathLibrary.name(Place.START, Place.SHOOT_AUDIENCE),
-            PathLibrary.name(Place.START, Place.FLOWER_AUDIENCE_APPROACH),
-            PathLibrary.name(Place.GARDEN_END, Place.SHOOT_AUDIENCE),
-            PathLibrary.name(Place.GARDEN_END, Place.FLOWER_AUDIENCE_APPROACH),
-            PathLibrary.name(Place.SHOOT_FAR, Place.SHOOT_AUDIENCE),
-            PathLibrary.name(Place.SHOOT_FAR, Place.FLOWER_AUDIENCE_APPROACH),
-            PathLibrary.name(Place.SHOOT_AUDIENCE, Place.SHOOT_FAR),
-            PathLibrary.name(Place.SHOOT_AUDIENCE, Place.FLOWER_SIDE_APPROACH),
-            PathLibrary.name(Place.FLOWER_AUDIENCE, Place.SHOOT_FAR),
-            PathLibrary.name(Place.FLOWER_AUDIENCE, Place.FLOWER_SIDE_APPROACH),
-            PathLibrary.name(Place.FLOWER_SIDE, Place.SHOOT_AUDIENCE),
-            PathLibrary.name(Place.FLOWER_AUDIENCE, Place.PARTNER_START),
-            PathLibrary.name(Place.SHOOT_AUDIENCE, Place.PARTNER_START),
-            PathLibrary.name(Place.PARTNER_END, Place.SHOOT_AUDIENCE),
-            PathLibrary.name(Place.PARTNER_END, Place.FLOWER_AUDIENCE_APPROACH),
-            PathLibrary.name(Place.FLOWER_SIDE, Place.FLOWER_AUDIENCE_APPROACH),
-            PathLibrary.name(Place.FLOWER_AUDIENCE, Place.GARDEN_START),
-            PathLibrary.name(Place.SHOOT_AUDIENCE, Place.GARDEN_START),
-    };
-
     private final PathLibrary blue = new PathLibrary(true, Field.OURS);
     private final PathLibrary red = new PathLibrary(false, Field.OURS);
 
@@ -180,24 +155,6 @@ public class PathLibraryTest {
     }
 
     @Test
-    public void theCameraGetsALongLookOnTheWayPast() {
-        for (String name : PATHS_THAT_LOOK) {
-            for (Field field : FIELDS) {
-                for (HiveCell raised : HiveCell.values()) {
-                    int frames = CameraView.framesInARow(new PathLibrary(true, field).all().get(name), raised, field);
-                    assertTrue(name + " with " + raised + " up: only " + frames + " frames", frames >= FRAMES_NEEDED);
-                }
-            }
-        }
-    }
-
-    @Test
-    public void theCameraSeesTheCellWeShootAt() {
-        assertEquals(4, CameraView.tagsSeen(blue.pose(Place.SHOOT_FAR), HiveCell.FAR, Field.OURS));
-        assertEquals(4, CameraView.tagsSeen(blue.pose(Place.SHOOT_AUDIENCE), HiveCell.AUDIENCE, Field.OURS));
-    }
-
-    @Test
     public void buildLiveCopesWithBeingThereAlready() {
         assertNull(blue.buildLive(blue.pose(Place.START), Place.START));
         assertNotNull(blue.buildLive(new Pose(110, 100, 0), Place.PARK));
@@ -232,24 +189,20 @@ public class PathLibraryTest {
 
         try (PrintWriter out = new PrintWriter(file)) {
             out.println("Closest distance in inches, the smaller of a 141.5 in field and a 144 in one.");
-            out.println("Looks are camera frames in a row with 2+ tags: far CELL up / audience CELL up. Times are ESTIMATES.\n");
-            out.printf("%-46s %6s %6s %6s %6s %6s  %s%n", "path", "sec", "wall", "HIVE", "FLOWER", "side", "look");
+            out.println("Times are ESTIMATES.\n");
+            out.printf("%-46s %6s %6s %6s %6s %6s%n", "path", "sec", "wall", "HIVE", "FLOWER", "side");
             for (Map.Entry<String, Path> entry : blue.all().entrySet()) {
                 double[] least = {999, 999, 999, 999};
-                int far = 999;
-                int audience = 999;
                 for (Field field : FIELDS) {
                     Path path = new PathLibrary(true, field).all().get(entry.getKey());
                     CollisionChecker.Closest[] closest = check(entry.getKey(), path, true, field);
                     for (int i = 0; i < 4; i++) least[i] = Math.min(least[i], closest[i].inches);
-                    far = Math.min(far, CameraView.framesInARow(path, HiveCell.FAR, field));
-                    audience = Math.min(audience, CameraView.framesInARow(path, HiveCell.AUDIENCE, field));
                 }
                 out.printf(Locale.US, "%-46s %6.2f", entry.getKey(), PathTimer.seconds(entry.getValue()));
                 for (double inches : least) { // "touch" means it touches on purpose the whole way
                     out.printf(Locale.US, " %6s", inches == 999 ? "touch" : String.format(Locale.US, "%.1f", inches));
                 }
-                out.printf(Locale.US, "  %d / %d%n", far, audience);
+                out.println();
             }
         }
         assertTrue(file.length() > 0);

@@ -114,6 +114,11 @@ public class Turret {
         return turret.getCurrentPosition() / TPD;
     }
 
+    /** How fast the turret is turning. Counterclockwise is positive. */
+    public double getDegreesPerSecond() {
+        return turret.getVelocity() / TPD;
+    }
+
     public int getRawTicks() {
         return turret.getCurrentPosition();
     }
@@ -125,6 +130,13 @@ public class Turret {
     public void setTurretBehavior() {
         turret.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         turret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
+    /** For tests: no power and no brake, so a person can turn it. */
+    public void letTurnByHand() {
+        turret.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        turret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        turret.setPower(0);
     }
 
     // AUTONOMOUS COMMANDS

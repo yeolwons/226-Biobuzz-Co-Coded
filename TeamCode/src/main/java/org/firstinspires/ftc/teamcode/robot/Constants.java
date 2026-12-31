@@ -75,11 +75,15 @@ public class Constants {
     public static final double TURRET_SWING_RADIUS_INCHES = 4.8; // CAD, verify on robot
     public static final double FLYWHEEL_SHAFT_HEIGHT_INCHES = 11.8; // CAD, verify on robot (approximate)
 
-    // Front Limelight, where it is today. Change these if the camera moves.
-    public static final double LIMELIGHT_FORWARD_INCHES = 8.65; // CAD, verify on robot
-    public static final double LIMELIGHT_LEFT_INCHES = 0.0; // CAD, verify on robot
-    public static final double LIMELIGHT_HEIGHT_INCHES = 9.1; // CAD, verify on robot
-    public static final double LIMELIGHT_TILT_UP_DEGREES = 49.8; // CAD, verify on robot
+    // Limelight, mounted on the turret (NOT on the moving hood). It turns with the turret and faces
+    // the same way the shooter does. Measured from the turret's axis.
+    // TODO: NOT BUILT YET. These are the PLAN, not CAD and not measured. Measure all four once it's
+    // mounted. Keep everything within about 5 in of the turret's axis, or the robot breaks the
+    // 18 in start limit when the turret points backward.
+    public static final double LIMELIGHT_FORWARD_OF_TURRET_INCHES = 4.0; // PLAN, measure on robot
+    public static final double LIMELIGHT_LEFT_OF_TURRET_INCHES = 0.0; // PLAN, measure on robot
+    public static final double LIMELIGHT_HEIGHT_INCHES = 12.0; // PLAN, measure on robot
+    public static final double LIMELIGHT_TILT_UP_DEGREES = 35.0; // PLAN, measure on robot
 
     public static enum AllianceColor {
         RED, BLUE

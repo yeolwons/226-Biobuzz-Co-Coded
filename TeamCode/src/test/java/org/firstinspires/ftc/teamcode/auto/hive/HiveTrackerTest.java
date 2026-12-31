@@ -30,7 +30,7 @@ public class HiveTrackerTest {
         for (int i = 0; i < count; i++) {
             now += SECONDS_PER_FRAME;
             frameId++;
-            tracker.update(now, frameId, 0.05, tags);
+            tracker.update(now, frameId, 0.05, tags, 0);
         }
     }
 
@@ -66,7 +66,7 @@ public class HiveTrackerTest {
     public void theSameFrameReadManyTimesCountsOnce() {
         for (int i = 0; i < 20; i++) {
             now += 0.01;
-            tracker.update(now, 1, 0.05, bothBlue(UP));
+            tracker.update(now, 1, 0.05, bothBlue(UP), 0);
         }
         assertEquals(HiveState.UNKNOWN, tracker.getState());
     }
@@ -209,7 +209,7 @@ public class HiveTrackerTest {
         for (int i = 0; i < 10; i++) {
             now += SECONDS_PER_FRAME;
             frameId++;
-            tracker.update(now, frameId, 1.0, bothBlue(UP));
+            tracker.update(now, frameId, 1.0, bothBlue(UP), 0);
         }
         assertEquals(HiveState.UNKNOWN, tracker.getState());
     }
@@ -219,7 +219,7 @@ public class HiveTrackerTest {
         frames(10, bothBlue(UP));
         for (int i = 0; i < 50; i++) {
             now += 0.01;
-            tracker.update(now, frameId, 0.05, bothBlue(UP));
+            tracker.update(now, frameId, 0.05, bothBlue(UP), 0);
         }
         assertEquals(HiveState.UNKNOWN, tracker.getState());
     }
@@ -242,5 +242,20 @@ public class HiveTrackerTest {
         frames(10, bothBlue(DOWN));
         assertEquals(0, tracker.getTipCount());
         assertTrue(tracker.isRaisedCellConfirmed());
+    }
+
+    @Test
+    public void ignoresFramesTakenWhileTheTurretTurnsFast() {
+        for (int i = 0; i < 20; i++) {
+            now += SECONDS_PER_FRAME;
+            tracker.update(now, ++frameId, 0.05, bothBlue(UP), -200); // either direction
+        }
+        assertEquals(HiveState.UNKNOWN, tracker.getState());
+
+        now += SECONDS_PER_FRAME;
+        tracker.update(now, ++frameId, 0.12, bothBlue(UP), 0);
+        assertTrue("stopped now, but this frame was taken while turning", Double.isNaN(tracker.getFarHeightInches()));
+        frames(6, bothBlue(UP));
+        assertEquals(HiveState.FAR_UP, tracker.getState());
     }
 }

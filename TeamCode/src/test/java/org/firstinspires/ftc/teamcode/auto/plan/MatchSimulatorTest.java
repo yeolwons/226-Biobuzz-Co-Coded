@@ -37,7 +37,6 @@ public class MatchSimulatorTest {
 
     private static Setup planned() {
         Setup setup = new Setup();
-        setup.camera = Camera.FRONT_LOOKING;
         PATHS.giveTimesTo(setup.times);
         return setup;
     }
@@ -185,7 +184,7 @@ public class MatchSimulatorTest {
             setup.settings.saveExtraBalls = random.nextInt(4) == 0;
             setup.settings.partnerShotsDoneSeconds = 3 + random.nextInt(7);
             setup.startDelaySeconds = random.nextInt(10);
-            setup.camera = Camera.values()[random.nextInt(4)];
+            setup.camera = Camera.values()[random.nextInt(2)];
             playSafely(setup);
         }
     }
@@ -227,12 +226,9 @@ public class MatchSimulatorTest {
                 for (Camera camera : Camera.values()) {
                     row(out, percent(accuracy) + " accurate, " + camera, Summary.of(accuracy, s -> s.camera = camera));
                 }
-                row(out, percent(accuracy) + " accurate, FRONT_LOOKING*",
-                        Summary.of(accuracy, s -> s.missesLookGoingFar = true));
             }
-            out.println("  * the look on the way back from the audience FLOWER fails");
 
-            out.println("\n1,000 RANDOM MATCHES EACH: choices, 90% accurate, FRONT_LOOKING");
+            out.println("\n1,000 RANDOM MATCHES EACH: choices, 90% accurate");
             row(out, "Plan as it is", Summary.of(0.9));
             row(out, "Save extra balls (fire 3, save 1)", Summary.of(0.9, s -> s.settings.saveExtraBalls = true));
             row(out, "Only shoot when holding 4", Summary.of(0.9, s -> s.settings.shootWhenHolding = 4));
@@ -240,17 +236,14 @@ public class MatchSimulatorTest {
             row(out, "Partner balls before side FLOWER", Summary.of(0.9, s -> s.settings.sourceOrder = new Source[]{
                     Source.GARDEN, Source.FLOWER_AUDIENCE, Source.PARTNER, Source.FLOWER_SIDE}));
             row(out, "Partner does nothing", Summary.of(0.9, s -> s.settings.partnerMode = PartnerMode.NOTHING));
-            for (Camera camera : new Camera[]{Camera.FRONT_LOOKING, Camera.TURRET}) {
-                for (double seconds : new double[]{3, 6, 9}) {
-                    Change shoots = s -> {
-                        s.camera = camera;
-                        s.settings.partnerMode = PartnerMode.SHOOTS;
-                        s.partnerFirstShotSeconds = seconds;
-                        s.settings.partnerShotsDoneSeconds = seconds + 2;
-                    };
-                    row(out, "Partner at " + (int) seconds + " s, " + camera
-                            + ", perfect=" + play(shoots).tips, Summary.of(0.9, shoots));
-                }
+            for (double seconds : new double[]{3, 6, 9}) {
+                Change shoots = s -> {
+                    s.settings.partnerMode = PartnerMode.SHOOTS;
+                    s.partnerFirstShotSeconds = seconds;
+                    s.settings.partnerShotsDoneSeconds = seconds + 2;
+                };
+                row(out, "Partner shoots 4 from " + (int) seconds + " s, perfect=" + play(shoots).tips,
+                        Summary.of(0.9, shoots));
             }
 
             out.println("\nWHAT 3 TIPS WOULD TAKE: perfect run, then 1,000 random at 90%");

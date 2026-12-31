@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
-import org.firstinspires.ftc.teamcode.auto.path.Looks;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -25,25 +25,17 @@ public class MatchSimulator {
     private static final double BALL_FLIGHT_SECONDS = 0.6;
     /** HiveTracker needs 5 frames, and the camera takes about 20 per second. */
     private static final double CONFIRM_SECONDS = AutoConstants.HIVE_FRAMES_TO_CONFIRM / 20.0;
-    private static final double BESIDE_HIVE_MIN_Y = 45;
-    private static final double BESIDE_HIVE_MAX_Y = 100;
+    private static final double BESIDE_HIVE_MIN_Y = 56;
+    private static final double BESIDE_HIVE_MAX_Y = 84;
 
     /**
-     * Which tags the camera can see. From the Phase 1 geometry (docs/phase-1-hive-test.md):
-     * on the far side of the field you can only see the tags when the far CELL is up, on the
-     * audience side only when the audience CELL is up, and beside the HIVE you see them both ways.
+     * What the camera can see. From CameraViewTest: on the far side of the field we only see tags
+     * when the far CELL is up, on the audience side only when the audience CELL is up, and beside
+     * the HIVE, with the turret aimed at its middle, we see them both ways. Under it we see nothing.
      */
     public enum Camera {
-        /** Unplugged, or never facing the HIVE. */
+        /** Unplugged. */
         NONE,
-        /** Fixed at the front, with today's headings: it only sees the HIVE at SHOOT_FAR. */
-        FRONT,
-        /**
-         * Fixed at the front, and the robot faces the HIVE at both shooting spots and as it drives past.
-         * It only sees the HIVE on the drives where the real path gives it a long enough look (Looks),
-         * and only in the middle third of the drive.
-         */
-        FRONT_LOOKING,
         /** On the turret, which keeps pointing at the HIVE, even while we drive. */
         TURRET
     }
@@ -54,8 +46,6 @@ public class MatchSimulator {
         public PlannerSettings settings = new PlannerSettings();
         public TravelTimes times = new TravelTimes(); // the planner uses these too
         public Camera camera = Camera.TURRET;
-        /** For FRONT_LOOKING: the look on the way back to the far side fails (blur, or a bad angle). */
-        public boolean missesLookGoingFar = false;
         public boolean countsBalls = true;
         public double shotAccuracy = 1;
         public Set<Integer> missedShots = new HashSet<>(); // 1 = our first shot
@@ -112,12 +102,8 @@ public class MatchSimulator {
     private final List<double[]> ballsInAir = new ArrayList<>(); // {landing time, 1 if aimed at FAR}
     private int partnerShotsLeft;
     private boolean spunUp = false;
-    private boolean isDriving = false;
-    private boolean isGoingFar = false;
-    private double driveDone = 0;
     private boolean cutShort = false;
     private Place drivingFrom = Place.START;
-    private Place drivingTo = Place.START;
     private HiveState lastView = HiveState.UNKNOWN;
     private double viewStarted = 0;
     private HiveState trackerSays = HiveState.UNKNOWN;
@@ -246,17 +232,12 @@ public class MatchSimulator {
         if (!cutShort && seconds > 0) result.drives.add(new Place[]{drivingFrom, to});
         while (time - start < seconds) {
             step();
-            isDriving = true;
-            isGoingFar = to.blueY > fromY;
-            drivingTo = to;
             double part = Math.min(1, (time - start) / seconds);
-            driveDone = part;
             x = fromX + (to.blueX - fromX) * part;
             y = fromY + (to.blueY - fromY) * part;
             world.setBlueViewPosition(x, y);
             if (mayStopToPark && planner.mustPark(world)) break;
         }
-        isDriving = false;
         drivingFrom = to;
         cutShort |= time - start < seconds; // from here on we aren't at a known place
         return !mayStopToPark || !planner.mustPark(world);
@@ -322,26 +303,12 @@ public class MatchSimulator {
     }
 
     private HiveState whatTheCameraSees() {
-        boolean besideHive = y > BESIDE_HIVE_MIN_Y && y < BESIDE_HIVE_MAX_Y;
-        boolean seesFarUp;
-        boolean seesAudienceUp;
+        boolean underHive = Math.abs(x - Field.OURS.centerInches) < 30 && Math.abs(y - Field.OURS.centerInches) < 30;
+        if (setup.camera == Camera.NONE || underHive) return HiveState.UNKNOWN;
 
-        if (setup.camera == Camera.TURRET) {
-            seesFarUp = besideHive || y >= BESIDE_HIVE_MAX_Y;
-            seesAudienceUp = besideHive || y <= BESIDE_HIVE_MIN_Y;
-        } else {
-            boolean atShootAudience = Math.hypot(x - Place.SHOOT_AUDIENCE.blueX, y - Place.SHOOT_AUDIENCE.blueY)
-                    < AutoConstants.AT_PLACE_INCHES;
-            boolean atShootFar = Math.hypot(x - Place.SHOOT_FAR.blueX, y - Place.SHOOT_FAR.blueY)
-                    < AutoConstants.AT_PLACE_INCHES;
-            boolean looking = setup.camera == Camera.FRONT_LOOKING && isDriving
-                    && driveDone > 1.0 / 3 && driveDone < 2.0 / 3
-                    && !(isGoingFar && setup.missesLookGoingFar);
-            seesFarUp = (looking && Looks.sees(drivingFrom, drivingTo, HiveCell.FAR))
-                    || (setup.camera != Camera.NONE && atShootFar);
-            seesAudienceUp = (looking && Looks.sees(drivingFrom, drivingTo, HiveCell.AUDIENCE))
-                    || (setup.camera == Camera.FRONT_LOOKING && atShootAudience);
-        }
+        boolean besideHive = y > BESIDE_HIVE_MIN_Y && y < BESIDE_HIVE_MAX_Y;
+        boolean seesFarUp = besideHive || y >= BESIDE_HIVE_MAX_Y;
+        boolean seesAudienceUp = besideHive || y <= BESIDE_HIVE_MIN_Y;
 
         // Halfway through a swing the tags change from facing one side to facing the other.
         HiveCell leaning = raised;

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
+
 /**
  * The size of the field and where things are on it. Everything that needs the field's size or
  * center gets it from here.
@@ -15,6 +17,8 @@ public class Field {
     // From the official drawings (manual section 9).
     private static final double HIVE_CENTER_TO_CENTER_INCHES = 25.5;
     private static final double TILE_INCHES = 24;
+    /** From the HIVE's middle to the middle of the raised CELL's opening. Worked out from Figure 9-10. */
+    private static final double RAISED_OPENING_FROM_CENTER_INCHES = 16.5;
     /** From the wall to the middle of a FLOWER's opening. */
     private static final double FLOWER_FROM_WALL_INCHES = 2.4;
 
@@ -41,6 +45,11 @@ public class Field {
         audienceFlowerX = centerInches + TILE_INCHES;
         sideFlowerX = sizeInches - FLOWER_FROM_WALL_INCHES;
         sideFlowerY = centerInches + TILE_INCHES;
+    }
+
+    /** The y of the middle of a CELL's opening, when that CELL is up. Its x is blueHiveX. */
+    public double raisedOpeningY(HiveCell cell) {
+        return blueHiveY + (cell == HiveCell.FAR ? 1 : -1) * RAISED_OPENING_FROM_CENTER_INCHES;
     }
 
     /** Turns an x or a y 180 degrees around the middle. This is how blue spots become red ones. */

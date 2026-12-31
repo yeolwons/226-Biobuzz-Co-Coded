@@ -10,13 +10,15 @@ import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveTracker;
 import org.firstinspires.ftc.teamcode.auto.hive.TagSighting;
 import org.firstinspires.ftc.teamcode.robot.Constants;
+import org.firstinspires.ftc.teamcode.robot.subsystems.turret.Turret;
 
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Shows what the front Limelight sees on our HIVE, and calibrates the tag heights.
- * No motors are used, so push the robot by hand. Steps are in docs/phase-1-hive-test.md.
+ * Shows what the turret Limelight sees on our HIVE, and calibrates the tag heights.
+ * No motors run. Push the robot and turn the turret by hand. Press Init with the turret pointing
+ * straight ahead, because that becomes 0 degrees. Steps are in docs/phase-1-hive-test.md.
  */
 @TeleOp(name = "HIVE Test", group = "Test")
 public class HiveTestOpMode extends OpMode {
@@ -24,10 +26,12 @@ public class HiveTestOpMode extends OpMode {
     private static final double CALIBRATION_TIMEOUT_SECONDS = 10;
 
     private Limelight limelight;
+    private Turret turret;
     private HiveTracker tracker;
     private boolean blueAlliance = true;
 
     private HiveState lastState = HiveState.UNKNOWN;
+    private double turretSpeed = 0;
     private double lastFrameId = Double.NaN;
     private int framesThisSecond = 0;
     private int framesPerSecond = 0;
@@ -41,6 +45,9 @@ public class HiveTestOpMode extends OpMode {
     @Override
     public void init() {
         limelight = new Limelight(hardwareMap, Constants.AllianceColor.BLUE);
+        turret = new Turret(hardwareMap);
+        turret.resetTurretEncoder();
+        turret.letTurnByHand();
         tracker = new HiveTracker(blueAlliance);
         telemetry.log().setCapacity(8);
     }
@@ -72,11 +79,12 @@ public class HiveTestOpMode extends OpMode {
     public void loop() {
         double now = getRuntime();
         limelight.update();
+        turretSpeed = turret.getDegreesPerSecond();
         double frameId = limelight.getFrameId();
         boolean newFrame = frameId != lastFrameId;
-        List<TagSighting> tags = limelight.getTagSightings();
+        List<TagSighting> tags = limelight.getTagSightings(turret.getCurrentAngle());
 
-        tracker.update(now, frameId, limelight.getFrameAgeSeconds(), tags);
+        tracker.update(now, frameId, limelight.getFrameAgeSeconds(), tags, turretSpeed);
         if (newFrame) {
             lastFrameId = frameId;
             framesThisSecond++;
@@ -166,6 +174,10 @@ public class HiveTestOpMode extends OpMode {
         telemetry.addData("Audience tags height", "%.1f in  (up %.1f, down %.1f)",
                 tracker.getAudienceHeightInches(),
                 AutoConstants.HIVE_AUDIENCE_TAGS_UP_INCHES, AutoConstants.HIVE_AUDIENCE_TAGS_DOWN_INCHES);
+
+        boolean tooFast = Math.abs(turretSpeed) > AutoConstants.HIVE_MAX_TURRET_DEGREES_PER_SECOND;
+        telemetry.addData("Turret", "%.0f deg, %.0f deg/s%s", turret.getCurrentAngle(), turretSpeed,
+                tooFast ? "  TOO FAST, ignoring frames" : "");
 
         for (TagSighting tag : tags) {
             boolean ours = HiveCell.ofTag(tag.id, blueAlliance) != null;

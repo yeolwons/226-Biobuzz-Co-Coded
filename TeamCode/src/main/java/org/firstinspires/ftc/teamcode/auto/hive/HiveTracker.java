@@ -37,6 +37,7 @@ public class HiveTracker {
     private final Deque<Double> recentLeans = new ArrayDeque<>();
     private double lastFrameId;
     private double lastSeenSeconds;
+    private double lastFastTurnSeconds;
     private int rejectedCount;
 
     // NaN when that CELL's tags weren't in the last frame
@@ -55,6 +56,7 @@ public class HiveTracker {
         tipCount = 0;
         lastFrameId = Double.NaN;
         lastSeenSeconds = Double.NEGATIVE_INFINITY;
+        lastFastTurnSeconds = Double.NEGATIVE_INFINITY;
         rejectedCount = 0;
         forgetWhatWeSaw();
     }
@@ -73,11 +75,19 @@ public class HiveTracker {
      * @param frameId         changes when the camera sends a new frame, so no frame counts twice
      * @param frameAgeSeconds how old the frame is
      * @param tags            every tag in the frame
+     * @param turretDegreesPerSecond how fast the turret is turning, in either direction
      */
-    public void update(double nowSeconds, double frameId, double frameAgeSeconds, List<TagSighting> tags) {
+    public void update(double nowSeconds, double frameId, double frameAgeSeconds, List<TagSighting> tags,
+                       double turretDegreesPerSecond) {
         boolean newFrame = frameId != lastFrameId;
 
-        if (newFrame && frameAgeSeconds <= AutoConstants.HIVE_MAX_FRAME_AGE_SECONDS) {
+        // The frame we have now was taken a moment ago, so check how fast we were turning back then.
+        if (Math.abs(turretDegreesPerSecond) > AutoConstants.HIVE_MAX_TURRET_DEGREES_PER_SECOND) {
+            lastFastTurnSeconds = nowSeconds;
+        }
+        boolean blurry = nowSeconds - frameAgeSeconds <= lastFastTurnSeconds;
+
+        if (newFrame && !blurry && frameAgeSeconds <= AutoConstants.HIVE_MAX_FRAME_AGE_SECONDS) {
             lastFrameId = frameId;
             double lean = measureLean(tags);
 

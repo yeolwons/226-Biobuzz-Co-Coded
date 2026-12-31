@@ -1,15 +1,14 @@
 package org.firstinspires.ftc.teamcode.auto.path;
 
 import com.pedropathing.math.Pose;
-import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 
 /**
- * Works out how many of our tags the front camera can see from a pose, from the official HIVE
- * drawing, the camera position in Constants and the Limelight 3A's 54.5 x 42 degree view.
+ * Works out how many of our tags the turret camera can see while the turret aims at a CELL. Uses the
+ * official HIVE drawing, the camera position in Constants and the Limelight 3A's 54.5 x 42 degree view.
  * It does not know about blur, lighting, or the HIVE frame getting in the way.
  */
 class CameraView {
@@ -28,33 +27,42 @@ class CameraView {
     private static final double MOST_TURNED_AWAY_DEGREES = 65;
     private static final double SMALLEST_PIXELS = 16;
 
-    private static final double FRAMES_PER_SECOND = 20;
+    /**
+     * Tags we can see on the CELL where we see the most.
+     *
+     * @param aimAt the CELL the turret aims at, or null to aim at the middle of the HIVE. The middle is
+     *              best beside the HIVE, because then we see tags whichever CELL is up.
+     */
+    static int tagsSeen(Pose robot, HiveCell aimAt, HiveCell raised, Field field) {
+        double turretX = robot.x() + Constants.TURRET_FORWARD_INCHES * Math.cos(robot.heading());
+        double turretY = robot.y() + Constants.TURRET_FORWARD_INCHES * Math.sin(robot.heading());
+        double aimY = aimAt == null ? field.blueHiveY : field.raisedOpeningY(aimAt);
+        double aim = Math.atan2(aimY - turretY, field.blueHiveX - turretX);
+        Pose camera = new Pose(
+                turretX + Constants.LIMELIGHT_FORWARD_OF_TURRET_INCHES * Math.cos(aim),
+                turretY + Constants.LIMELIGHT_FORWARD_OF_TURRET_INCHES * Math.sin(aim), aim);
 
-    /** Tags we can see on the CELL where we see the most. */
-    static int tagsSeen(Pose robot, HiveCell raised, Field field) {
-        return Math.max(tagsSeen(robot, HiveCell.FAR, raised == HiveCell.FAR, field),
-                tagsSeen(robot, HiveCell.AUDIENCE, raised == HiveCell.AUDIENCE, field));
+        return Math.max(tagsOnCell(camera, HiveCell.FAR, raised == HiveCell.FAR, field),
+                tagsOnCell(camera, HiveCell.AUDIENCE, raised == HiveCell.AUDIENCE, field));
     }
 
-    private static int tagsSeen(Pose robot, HiveCell cell, boolean up, Field field) {
+    private static int tagsOnCell(Pose camera, HiveCell cell, boolean up, Field field) {
         double sin = Math.sin(HIVE_TILT) * (up ? 1 : -1);
         double cos = Math.cos(HIVE_TILT);
         double side = cell == HiveCell.FAR ? 1 : -1;
         double tagY = field.blueHiveY + side * (TAGS_FROM_PIVOT * cos + TAGS_BELOW_PIVOT * sin);
         double tagZ = PIVOT_HEIGHT + TAGS_FROM_PIVOT * sin - TAGS_BELOW_PIVOT * cos;
 
-        double camX = robot.x() + Constants.LIMELIGHT_FORWARD_INCHES * Math.cos(robot.heading());
-        double camY = robot.y() + Constants.LIMELIGHT_FORWARD_INCHES * Math.sin(robot.heading());
         double tilt = Math.toRadians(Constants.LIMELIGHT_TILT_UP_DEGREES);
 
         int seen = 0;
         for (double offset : TAG_X) {
-            double dx = field.blueHiveX + offset - camX;
-            double dy = tagY - camY;
+            double dx = field.blueHiveX + offset - camera.x();
+            double dy = tagY - camera.y();
             double dz = tagZ - Constants.LIMELIGHT_HEIGHT_INCHES;
 
-            double ahead = dx * Math.cos(robot.heading()) + dy * Math.sin(robot.heading());
-            double right = dx * Math.sin(robot.heading()) - dy * Math.cos(robot.heading());
+            double ahead = dx * Math.cos(camera.heading()) + dy * Math.sin(camera.heading());
+            double right = dx * Math.sin(camera.heading()) - dy * Math.cos(camera.heading());
             double out = ahead * Math.cos(tilt) + dz * Math.sin(tilt);
             double above = -ahead * Math.sin(tilt) + dz * Math.cos(tilt);
             if (out <= 0) continue;
@@ -72,20 +80,5 @@ class CameraView {
             }
         }
         return seen;
-    }
-
-    /** Most camera frames in a row, along this blue path, that show 2 or more of our tags. */
-    static int framesInARow(Path path, HiveCell raised, Field field) {
-        double[] seconds = PathTimer.secondsAlong(path);
-        int best = 0;
-        int run = 0;
-        int step = 0;
-        for (double time = 0; time <= seconds[seconds.length - 1]; time += 1 / FRAMES_PER_SECOND) {
-            while (step < seconds.length - 1 && seconds[step] < time) step++;
-            Pose pose = path.get((double) step / (seconds.length - 1));
-            run = tagsSeen(pose, raised, field) >= 2 ? run + 1 : 0;
-            best = Math.max(best, run);
-        }
-        return best;
     }
 }
