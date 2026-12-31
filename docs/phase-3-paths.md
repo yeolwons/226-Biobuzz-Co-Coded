@@ -1,5 +1,7 @@
 # Phase 3: Waypoints, paths and collision checks
 
+> **This is now the backup route.** The main one is in [phase-3.5-fast-route.md](phase-3.5-fast-route.md). The 2.8 in start question below is explained there: the field is probably 141.5 in, not 144. The camera is on the turret now, so facing the HIVE is no longer needed.
+
 **Nothing here has run on the robot**, and no auto uses these paths yet. `ThreeTipAuto` and its paths are unchanged. Times are estimates.
 
 ![The main route in four steps](phase-3-paths.png)

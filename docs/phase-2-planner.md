@@ -1,6 +1,6 @@
 # Phase 2: Planner and match simulator
 
-> **Newer numbers are in [phase-3-paths.md](phase-3-paths.md).** They use real path times instead of straight lines, and are a little lower. The simulator now gives those, not the ones below.
+> **Out of date.** The numbers, the front camera and the route have all changed. See [phase-3.5-fast-route.md](phase-3.5-fast-route.md). The planner rules below still hold.
 
 **All results here are ESTIMATES.** They use guessed times and speeds. Nothing has run on the robot, and `ThreeTipAuto` doesn't use the planner yet.
 

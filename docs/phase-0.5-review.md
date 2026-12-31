@@ -122,7 +122,7 @@ Repeat at (94, 15, 270°) with 205° and 195°.
 
 ## Part 3: Camera plan
 
-> **Decided after this review:** the Limelight stays fixed at the front, not on the turret. The paths will turn the robot to face the HIVE instead. See `docs/phase-1-hive-test.md`.
+> **Decided in Phase 3.5:** the Limelight goes on the turret, tilted up 35°. See [phase-3.5-fast-route.md](phase-3.5-fast-route.md).
 
 ### Main result
 

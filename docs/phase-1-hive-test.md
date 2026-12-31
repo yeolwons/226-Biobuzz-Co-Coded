@@ -1,6 +1,8 @@
 # Phase 1: HIVE Test
 
-The "HIVE Test" TeleOp shows which CELL is up and counts tips, using the front Limelight. It uses no motors, so you push the robot by hand.
+The "HIVE Test" TeleOp shows which CELL is up and counts tips, using the Limelight on the turret. It runs no motors, so you push the robot and turn the turret by hand.
+
+**Press Init with the turret pointing straight ahead.** That becomes 0°.
 
 ## How it decides
 
@@ -32,14 +34,16 @@ Do this on a laptop at http://limelight.local:5801. Practice only.
 
 ## Calibrate (about 15 minutes)
 
-Stand the robot **beside your own** HIVE, facing it. From there it can see tags with the HIVE tipped either way.
+Stand the robot **beside your own** HIVE, and turn the turret to point at the HIVE's middle. From there it can see tags with the HIVE tipped either way.
 
-| Alliance | Robot center | Heading |
-|---|---|---|
-| Blue | (125, 72) | 180° |
-| Red | (19, 72) | 0° |
+| Alliance | Robot center |
+|---|---|
+| Blue | (120, 71) |
+| Red | (21.5, 71) |
 
-1. Measure the camera tilt and lens height on the robot. Fix them in `robot/Constants.java` if they differ from 49.8° and 9.1 in.
+The robot can face any way.
+
+1. Measure the lens: how far ahead of the turret's axis, how high, and its tilt. Put them in `robot/Constants.java`. The 4 in, 12 in and 35° there now are only the plan.
 2. Start "HIVE Test". Press **X** for blue or **B** for red, then Start.
 3. Tip the HIVE by hand so the **far** CELL is up. Hold still and press **A**.
 4. Tip it so the **audience** CELL is up. Hold still and press **Y**.
@@ -65,37 +69,22 @@ Before you press Start, set the HIVE like the start of a match: **far CELL up fo
 | 7 | Unplug the Limelight | "NOT CONNECTED", `UNKNOWN`, no crash |
 | 8 | Shoot balls in until it tips | Same as 2. Watch whether the tip is called before the swing ends. |
 | 9 | Repeat 2 and 4 as the other alliance | Same |
+| 10 | Hold the robot still and turn the turret slowly | Tag heights change by less than 1 in |
+| 11 | Turn the turret quickly | "TOO FAST", and no false tips |
 
 If a tip is called before the swing ends, lower `HIVE_STILL_INCHES` or raise `HIVE_FRAMES_TO_CONFIRM`.
 
 Write down: frames per second, frame age, the largest spread, and how long a tip takes.
 
-## What the fixed front camera means for our paths
+## What the camera can see
 
-The camera stays at the front, so **the robot has to face the HIVE to see it**. Today's shooting headings face away. This is the plan for Phase 3. No paths were changed in Phase 1.
+From the camera math, with the turret aimed at the HIVE:
 
-### Shooting spots
+| Where the robot is | What it sees |
+|---|---|
+| Far side of the field | Our tags, only when the far CELL is up |
+| Audience side | Our tags, only when the audience CELL is up |
+| Beside the HIVE, about y = 55 to 85, aimed at its **middle** | Our tags, whichever CELL is up |
+| Under the HIVE | Nothing |
 
-These headings show all 4 tags of the raised CELL, from the same spots we shoot from now, with the tilt at 49.8°. The turret then only has to point about straight ahead.
-
-| Spot | Heading today | Headings that see 4 tags | Turret at the middle one |
-|---|---|---|---|
-| Start (101, 135) | 0° | 228 to 273° | -1° |
-| Shot 2 (108.5, 23) | 270° | 101 to 150° | 1° |
-| Shot 3 (94, 15) | 270° | 80 to 126° | 1° |
-| Shots 4, 5 (108.5, 121.5) | 270° | **211 to 259°** | -1° |
-
-- **Shots 4 and 5 are easy:** they only need to turn 11° or more past today's heading.
-- **Shot 3 can't face the HIVE**, because the robot must face the wall to use the flower.
-- **Shot 2** needs about 120° more turning, then turning back for the flower. That may cost more time than it is worth.
-- **The start** needs a different start pose, which you haven't approved.
-
-### Seeing a tip happen
-
-From a shooting spot the tags turn away when the HIVE tips, so the camera goes to `UNKNOWN`. To see the new position the robot must be beside the HIVE, about x = 112 to 135 and y = 60 to 84, facing it within about 14° (heading 166 to 194° for blue). Closer than x = 112, the robot's front gets within 5 in of the HIVE base.
-
-**None of today's paths do this.** The easiest place to add it is along the blue wall between (135, 77) and (135, 67), if the robot faces 180° there instead of 270°. Path 7 only touches the edge of the area at its very start.
-
-Arriving at the next shooting spot on the other side also confirms the tip, because then the new raised CELL faces us.
-
-These numbers come from the CAD camera position and the official drawing. They assume the HIVE frame doesn't block the view. Check 2 headings from the table with "HIVE Test" before we build paths on them.
+So at a shooting spot, seeing our tags means the CELL we want is up.
