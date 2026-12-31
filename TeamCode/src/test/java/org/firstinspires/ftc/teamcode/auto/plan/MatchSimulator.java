@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
+import org.firstinspires.ftc.teamcode.auto.path.Looks;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -22,8 +23,6 @@ import java.util.Set;
 public class MatchSimulator {
     private static final double STEP_SECONDS = 0.02;
     private static final double BALL_FLIGHT_SECONDS = 0.6;
-    private static final double LOOK_MIN_Y = 46;
-    private static final double LOOK_MAX_Y = 64;
     /** HiveTracker needs 5 frames, and the camera takes about 20 per second. */
     private static final double CONFIRM_SECONDS = AutoConstants.HIVE_FRAMES_TO_CONFIRM / 20.0;
     private static final double BESIDE_HIVE_MIN_Y = 45;
@@ -37,11 +36,12 @@ public class MatchSimulator {
     public enum Camera {
         /** Unplugged, or never facing the HIVE. */
         NONE,
-        /** Fixed at the front, facing the HIVE at SHOOT_FAR only. */
+        /** Fixed at the front, with today's headings: it only sees the HIVE at SHOOT_FAR. */
         FRONT,
         /**
-         * Fixed at the front, and the robot also turns to face the HIVE as it drives past it.
-         * Each look lasts only while y is 46 to 64, which is what the real curves allow.
+         * Fixed at the front, and the robot faces the HIVE at both shooting spots and as it drives past.
+         * It only sees the HIVE on the drives where the real path gives it a long enough look (Looks),
+         * and only in the middle third of the drive.
          */
         FRONT_LOOKING,
         /** On the turret, which keeps pointing at the HIVE, even while we drive. */
@@ -85,6 +85,8 @@ public class MatchSimulator {
         public int mostBallsHeld;
         public int tipsBelieved;
         public final List<String> log = new ArrayList<>();
+        /** Every drive as {from, to}. */
+        public final List<Place[]> drives = new ArrayList<>();
 
         /** Points from tips, LEAVE and PARK only. */
         public int points() {
@@ -112,6 +114,10 @@ public class MatchSimulator {
     private boolean spunUp = false;
     private boolean isDriving = false;
     private boolean isGoingFar = false;
+    private double driveDone = 0;
+    private boolean cutShort = false;
+    private Place drivingFrom = Place.START;
+    private Place drivingTo = Place.START;
     private HiveState lastView = HiveState.UNKNOWN;
     private double viewStarted = 0;
     private HiveState trackerSays = HiveState.UNKNOWN;
@@ -217,14 +223,14 @@ public class MatchSimulator {
     }
 
     private void park() {
-        double seconds = setup.times.driveSeconds(x, y, Place.PARK.blueX, Place.PARK.blueY) * setup.driveTimeFactor;
+        double seconds = setup.times.driveSeconds(x, y, Place.PARK) * setup.driveTimeFactor;
         driveFor(Place.PARK, seconds, false);
         result.parked = time <= AutoConstants.AUTO_SECONDS;
         result.parkedAtSeconds = time;
     }
 
     private boolean drive(Place to) {
-        return driveFor(to, setup.times.driveSeconds(x, y, to.blueX, to.blueY) * setup.driveTimeFactor);
+        return driveFor(to, setup.times.driveSeconds(x, y, to) * setup.driveTimeFactor);
     }
 
     private boolean driveFor(Place to, double seconds) {
@@ -237,17 +243,22 @@ public class MatchSimulator {
         double fromY = y;
         double start = time;
 
+        if (!cutShort && seconds > 0) result.drives.add(new Place[]{drivingFrom, to});
         while (time - start < seconds) {
             step();
             isDriving = true;
             isGoingFar = to.blueY > fromY;
+            drivingTo = to;
             double part = Math.min(1, (time - start) / seconds);
+            driveDone = part;
             x = fromX + (to.blueX - fromX) * part;
             y = fromY + (to.blueY - fromY) * part;
             world.setBlueViewPosition(x, y);
             if (mayStopToPark && planner.mustPark(world)) break;
         }
         isDriving = false;
+        drivingFrom = to;
+        cutShort |= time - start < seconds; // from here on we aren't at a known place
         return !mayStopToPark || !planner.mustPark(world);
     }
 
@@ -319,13 +330,17 @@ public class MatchSimulator {
             seesFarUp = besideHive || y >= BESIDE_HIVE_MAX_Y;
             seesAudienceUp = besideHive || y <= BESIDE_HIVE_MIN_Y;
         } else {
+            boolean atShootAudience = Math.hypot(x - Place.SHOOT_AUDIENCE.blueX, y - Place.SHOOT_AUDIENCE.blueY)
+                    < AutoConstants.AT_PLACE_INCHES;
             boolean atShootFar = Math.hypot(x - Place.SHOOT_FAR.blueX, y - Place.SHOOT_FAR.blueY)
                     < AutoConstants.AT_PLACE_INCHES;
             boolean looking = setup.camera == Camera.FRONT_LOOKING && isDriving
-                    && y > LOOK_MIN_Y && y < LOOK_MAX_Y
+                    && driveDone > 1.0 / 3 && driveDone < 2.0 / 3
                     && !(isGoingFar && setup.missesLookGoingFar);
-            seesFarUp = looking || (setup.camera != Camera.NONE && atShootFar);
-            seesAudienceUp = looking;
+            seesFarUp = (looking && Looks.sees(drivingFrom, drivingTo, HiveCell.FAR))
+                    || (setup.camera != Camera.NONE && atShootFar);
+            seesAudienceUp = (looking && Looks.sees(drivingFrom, drivingTo, HiveCell.AUDIENCE))
+                    || (setup.camera == Camera.FRONT_LOOKING && atShootAudience);
         }
 
         // Halfway through a swing the tags change from facing one side to facing the other.

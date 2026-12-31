@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.path.PathLibrary;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Camera;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Result;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Setup;
@@ -24,6 +25,7 @@ import java.util.Random;
  */
 public class MatchSimulatorTest {
     private static final int RANDOM_MATCHES = 1000;
+    private static final PathLibrary PATHS = new PathLibrary(true);
 
     /** Change this to change a setup in one line. */
     private interface Change {
@@ -33,6 +35,7 @@ public class MatchSimulatorTest {
     private static Setup planned() {
         Setup setup = new Setup();
         setup.camera = Camera.FRONT_LOOKING;
+        PATHS.giveTimesTo(setup.times);
         return setup;
     }
 
@@ -49,6 +52,11 @@ public class MatchSimulatorTest {
             assertTrue("G407: never more than 4", result.mostBallsHeld <= AutoConstants.MAX_BALLS_HELD);
         }
         assertEquals("never shoot while we can see it moving", 0, result.shotsWhileSwingSeen);
+        for (Place[] drive : result.drives) {
+            Place to = drive[1].approach() == null ? drive[1] : drive[1].approach();
+            boolean samePlace = drive[0].blueX == to.blueX && drive[0].blueY == to.blueY;
+            assertTrue("no path from " + drive[0] + " to " + to, samePlace || PATHS.get(drive[0], to) != null);
+        }
         return result;
     }
 
@@ -211,8 +219,8 @@ public class MatchSimulatorTest {
             speed(out, "Times as estimated now", s -> { });
             speed(out, "FLOWER pickup 1.0 s (was 2.0)", s -> s.times.flowerPickupSeconds = 1);
             speed(out, "Feed 4 balls in 1.0 s (was 1.5)", s -> s.times.secondsPerBall = 0.25);
-            speed(out, "Drive 75 in/s, 90 in/s^2", MatchSimulatorTest::driveFaster);
-            speed(out, "Faster drive + FLOWER 1.0 s", s -> {
+            speed(out, "Drive 20% quicker", MatchSimulatorTest::driveFaster);
+            speed(out, "20% quicker + FLOWER 1.0 s", s -> {
                 driveFaster(s);
                 s.times.flowerPickupSeconds = 1;
             });
@@ -226,8 +234,7 @@ public class MatchSimulatorTest {
     }
 
     private static void driveFaster(Setup setup) {
-        setup.times.inchesPerSecond = 75;
-        setup.times.inchesPerSecondSquared = 90;
+        setup.times.drivingFactor = 0.8;
     }
 
     private static void row(PrintWriter out, String name, Summary summary) {

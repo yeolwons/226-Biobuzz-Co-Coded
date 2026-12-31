@@ -107,6 +107,17 @@ public class PlannerTest {
         assertTrue(decide().toString().length() > 10);
     }
 
+    /** Found in Phase 3: it used to drive back to START to shoot, and no path goes there. */
+    @Test
+    public void neverDrivesBackToStartToShoot() {
+        world.update(4, HiveState.AUDIENCE_UP);
+        world.update(12, HiveState.FAR_UP);
+        for (Place from : new Place[]{Place.FLOWER_AUDIENCE, Place.GARDEN_END, Place.FLOWER_SIDE, Place.PARK}) {
+            at(from);
+            assertEquals("from " + from, Place.SHOOT_FAR, decide().place);
+        }
+    }
+
     // ----- Found in the Phase 2 review -----
 
     @Test

@@ -61,6 +61,11 @@ public class AutoConstants {
     public static final double NECTAR_LOAD = 5.0 / 3.0;
     public static final int STARTING_NECTAR = 3;
 
+    // ----- Field (official drawings, blue side) -----
+    // Middle of our HIVE. The front camera looks here while we drive past.
+    public static final double HIVE_X_INCHES = 84.75; // the two HIVES are 25.5 in apart
+    public static final double HIVE_Y_INCHES = 72;
+
     // ----- Planner -----
     // First choice first.
     public static final Source[] PLAN_SOURCE_ORDER = {
@@ -93,6 +98,11 @@ public class AutoConstants {
     // TODO: replace every one of these with times measured on the robot.
     public static final double EST_DRIVE_INCHES_PER_SECOND = 60;
     public static final double EST_DRIVE_INCHES_PER_SECOND_SQUARED = 60;
+    // For timing real paths. The top speeds were measured by Pedro's tuner (auto/pedro/Constants).
+    public static final double TOP_SPEED_FORWARD_INCHES_PER_SECOND = 83.6;
+    public static final double TOP_SPEED_SIDEWAYS_INCHES_PER_SECOND = 65.3;
+    public static final double EST_SHARE_OF_TOP_SPEED = 0.75;
+    public static final double EST_TURN_DEGREES_PER_SECOND = 180;
     public static final double EST_PATH_DETOUR = 1.1; // real paths are longer than straight lines
     public static final double EST_FLOWER_PICKUP_SECONDS = 2.0; // the wait ThreeTipAuto uses today
     public static final double EST_READY_TO_SHOOT_SECONDS = 0.5; // settle and aim

@@ -116,7 +116,11 @@ public class Planner {
         Place best = null;
         double bestSeconds = Double.POSITIVE_INFINITY;
         for (Place spot : Place.shootingSpotsFor(target)) {
-            double seconds = times.driveSeconds(blueX, blueY, spot.blueX, spot.blueY);
+            // START is only for the first shots, while we're still there. No path goes back to it.
+            boolean atSpot = Math.hypot(blueX - spot.blueX, blueY - spot.blueY) < AutoConstants.AT_PLACE_INCHES;
+            if (spot == Place.START && !atSpot) continue;
+
+            double seconds = times.driveSeconds(blueX, blueY, spot);
             if (seconds < bestSeconds) {
                 best = spot;
                 bestSeconds = seconds;
@@ -134,6 +138,6 @@ public class Planner {
     }
 
     private double secondsFromHere(WorldState world, Place place) {
-        return times.driveSeconds(world.getBlueViewX(), world.getBlueViewY(), place.blueX, place.blueY);
+        return times.driveSeconds(world.getBlueViewX(), world.getBlueViewY(), place);
     }
 }
