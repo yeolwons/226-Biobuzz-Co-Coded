@@ -20,4 +20,28 @@ public class AutoConstants {
     // The arm reaches about 5.4 in past the front of the robot (CAD, verify on robot).
     // TODO: check on the robot that the arm lifts without catching the flower or the wall.
     public static final double FLOWER_BACK_OFF_INCHES = 6.0;
+
+    // ----- HIVE tracking -----
+    // Height of each CELL's AprilTags above the floor, when that CELL is up and when it is down.
+    // TODO: calibrate with the "HIVE Test" OpMode (docs/phase-1-hive-test.md). These four are
+    // ESTIMATES worked out from the official field drawing. They have not been measured.
+    public static final double HIVE_FAR_TAGS_UP_INCHES = 49.0;
+    public static final double HIVE_FAR_TAGS_DOWN_INCHES = 34.0;
+    public static final double HIVE_AUDIENCE_TAGS_UP_INCHES = 49.0;
+    public static final double HIVE_AUDIENCE_TAGS_DOWN_INCHES = 34.0;
+
+    // Within this distance of halfway between up and down, the HIVE counts as moving.
+    public static final double HIVE_MOVING_BAND_INCHES = 3.0;
+
+    // Our tags can never be lower or higher than this, so such readings are ignored.
+    public static final double HIVE_TAG_MIN_HEIGHT_INCHES = 25.0;
+    public static final double HIVE_TAG_MAX_HEIGHT_INCHES = 60.0;
+
+    // New frames in a row that must agree. Raise CONFIRM if tips are called before the swing ends.
+    public static final int HIVE_FRAMES_TO_CONFIRM = 5;
+    public static final int HIVE_FRAMES_TO_CALL_MOVING = 2;
+
+    // Ignore frames older than this, and go to UNKNOWN after this long without seeing our tags.
+    public static final double HIVE_MAX_FRAME_AGE_SECONDS = 0.25;
+    public static final double HIVE_LOST_SECONDS = 0.3;
 }
