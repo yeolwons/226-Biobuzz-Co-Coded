@@ -22,7 +22,6 @@ import java.util.Set;
  */
 public class MatchSimulator {
     private static final double STEP_SECONDS = 0.02;
-    private static final double BALL_FLIGHT_SECONDS = 0.6;
     /** HiveTracker needs 5 frames, and the camera takes about 20 per second. */
     private static final double CONFIRM_SECONDS = AutoConstants.HIVE_FRAMES_TO_CONFIRM / 20.0;
     private static final double BESIDE_HIVE_MIN_Y = 56;
@@ -52,6 +51,7 @@ public class MatchSimulator {
         public double trueTipLoad = AutoConstants.TIP_LOAD;
         public double tipDelaySeconds = 0.3;
         public double swingSeconds = 1.0;
+        public double firstSpinUpSeconds = AutoConstants.EST_FIRST_SPIN_UP_SECONDS;
         public double startDelaySeconds = 0;
         public double partnerFirstShotSeconds = 3;
         public double driveTimeFactor = 1;
@@ -184,7 +184,7 @@ public class MatchSimulator {
         HiveCell target = world.getBlueViewRaisedCell();
         if (!drive(decision.place)) return;
         if (!spunUp) {
-            if (!pause(AutoConstants.EST_FIRST_SPIN_UP_SECONDS)) return;
+            if (!pause(setup.firstSpinUpSeconds)) return;
             spunUp = true;
         }
         if (!pause(setup.times.readyToShootSeconds)) return;
@@ -212,7 +212,7 @@ public class MatchSimulator {
     }
 
     private void launch(HiveCell target) {
-        ballsInAir.add(new double[]{time + BALL_FLIGHT_SECONDS, target == HiveCell.FAR ? 1 : 0});
+        ballsInAir.add(new double[]{time + AutoConstants.EST_BALL_FLIGHT_SECONDS, target == HiveCell.FAR ? 1 : 0});
     }
 
     private void park() {

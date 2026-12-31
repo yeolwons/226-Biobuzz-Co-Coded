@@ -30,6 +30,7 @@ public class WorldState {
     private int tips = 0;
     private boolean lastTipAssumed = false; // true until the camera agrees
     private double loadBeforeLastTip = 0;   // so a wrong guess can be taken back
+    private boolean fixingAMiss = false; // true from when we notice a miss until the next tip
     private boolean partnerShotsCounted;
     private final double partnerShotsDoneSeconds;
 
@@ -127,6 +128,7 @@ public class WorldState {
             lastTipAssumed = false; // if we had guessed a tip, we were right
             if (isWaitingForTip() && sinceShot > AutoConstants.MISS_AFTER_SECONDS) {
                 cellLoad = AutoConstants.TIP_LOAD - 1; // it should have tipped, so at least one missed
+                fixingAMiss = true;
             }
         } else if (lastTipAssumed) {
             // We guessed a tip that didn't happen. Take it back.
@@ -134,6 +136,7 @@ public class WorldState {
             raisedCell = seenRaised;
             cellLoad = Math.min(loadBeforeLastTip, AutoConstants.TIP_LOAD - 1);
             lastTipAssumed = false;
+            fixingAMiss = true;
         } else {
             countTip(false); // a real tip, maybe earlier than we expected
         }
@@ -161,6 +164,7 @@ public class WorldState {
         cellLoad = 0; // it spilled, and the CELL that is up now was empty
         lastTipAssumed = assumed;
         sawSwing = false;
+        fixingAMiss = false;
     }
 
     // ----- Questions the planner asks -----
@@ -218,6 +222,11 @@ public class WorldState {
     /** We think we've put enough in, but we don't know yet whether it tipped. */
     public boolean isWaitingForTip() {
         return getBallsToTip() == 0;
+    }
+
+    /** We know a shot missed, and that CELL still hasn't tipped. */
+    public boolean isFixingAMiss() {
+        return fixingAMiss;
     }
 
     /** Tips so far, including any we assumed because the camera couldn't see. */

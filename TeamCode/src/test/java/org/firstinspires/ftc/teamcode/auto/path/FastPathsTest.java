@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.PathSegment;
 
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
@@ -157,6 +158,7 @@ public class FastPathsTest {
             out.println("Smallest gap in inches over both field sizes. Times are ESTIMATES.\n");
             beforeAndAfter(out);
             shootingSpots(out);
+            spill(out);
             out.println("\nEVERY PATH");
             for (Map.Entry<String, Path> entry : new FastPaths(true, Field.OURS, false).all().entrySet()) {
                 out.printf(Locale.US, "  %-44s %.2f s  %s%n", entry.getKey(), PathTimer.seconds(entry.getValue()),
@@ -200,6 +202,39 @@ public class FastPathsTest {
             }
         }
         return worst;
+    }
+
+    /**
+     * Where the robot is while tip 1 spills. The balls fall out of the far CELL, on its far side. The
+     * timing is an ESTIMATE, counted from when our 4th ball leaves. The 3rd ball is the one that tips it.
+     */
+    private static void spill(PrintWriter out) {
+        double hiveX = Field.OURS.blueHiveX;
+        double lowX = hiveX - 11; // the CELL is 20 in wide
+        double highX = hiveX + 11;
+        double lowY = Field.OURS.centerInches + 14;
+        double highY = Field.OURS.centerInches + 36; // they roll out and bounce
+        double thirdBallLands = -AutoConstants.EST_SECONDS_PER_BALL + AutoConstants.EST_BALL_FLIGHT_SECONDS;
+        double swingStarts = thirdBallLands + 0.3;
+        double fallingFrom = swingStarts + 0.5; // halfway, when the opening points down
+        double fallingUntil = swingStarts + 1.0 + 0.5; // the swing ends, then the last ones drop
+        out.printf(Locale.US, "%nSPILL FROM TIP 1: balls fall from %.1f to %.1f s after our 4th shot%n", fallingFrom, fallingUntil);
+
+        for (boolean underHive : new boolean[]{true, false}) {
+            Path path = new FastPaths(true, Field.OURS, underHive).all().get(PATH_1);
+            double[] seconds = PathTimer.secondsAlong(path);
+            double enters = Double.NaN;
+            double leaves = Double.NaN;
+            for (int i = 0; i < seconds.length; i++) {
+                Pose pose = path.get((double) i / (seconds.length - 1)); // always facing the audience here
+                boolean inside = pose.x() + 6.18 > lowX && pose.x() - 6.18 < highX
+                        && pose.y() + 7.47 > lowY && pose.y() - 10.51 < highY;
+                if (inside && Double.isNaN(enters)) enters = seconds[i];
+                if (inside) leaves = seconds[i];
+            }
+            out.printf(Locale.US, "  %-6s in the spill area from %.1f to %.1f s after leaving, path %.2f s%n",
+                    underHive ? "UNDER" : "AROUND", enters, leaves, seconds[seconds.length - 1]);
+        }
     }
 
     /** How wide the CELL's 20 in opening looks from each spot, minus the ball's 2.8 in. */

@@ -124,6 +124,66 @@ public class PlannerTest {
         }
     }
 
+    // ----- FAST route -----
+
+    @Test
+    public void fastRouteGoesInOrder() {
+        settings.route = Route.FAST;
+        world = new WorldState(true, settings);
+        assertEquals(Place.FAST_START, decide().place);
+        shoot(4);
+        assertEquals(Place.FAST_FLOWER_AUDIENCE, decide().place);
+        world.sourceIsEmpty(Source.FLOWER_AUDIENCE);
+        assertEquals("their balls aren't there, so skip on", Place.FAST_CORNER, decide().place);
+        world.sourceIsEmpty(Source.PARTNER);
+        assertEquals(Place.FAST_FLOWER_SIDE, decide().place);
+        world.sourceIsEmpty(Source.FLOWER_SIDE);
+        assertEquals(Place.FAST_GARDEN, decide().place);
+    }
+
+    @Test
+    public void aMissSendsUsToTheQuickestBalls() {
+        settings.route = Route.FAST;
+        world = new WorldState(true, settings);
+        shoot(4);
+        world.update(3.5, HiveState.FAR_UP);
+        world.update(5, HiveState.FAR_UP); // still not tipped
+        assertTrue(world.isFixingAMiss());
+        assertEquals("the GARDEN is nearest to the far CELL", Source.GARDEN, decide().source);
+    }
+
+    @Test
+    public void parksWithTwoSafeTipsWhenAThirdCannotFit() {
+        settings.route = Route.FAST;
+        world = new WorldState(true, settings);
+        world.update(5, HiveState.AUDIENCE_UP);
+        world.update(17, HiveState.FAR_UP);
+        assertEquals(2, world.getTips());
+        at(Place.FAST_SHOOT_FAR);
+        for (Source done : new Source[]{Source.FLOWER_AUDIENCE, Source.PARTNER, Source.FLOWER_SIDE}) {
+            world.sourceIsEmpty(done);
+        }
+        shoot(4);
+        world.update(20, HiveState.FAR_UP); // needs 4 more, and there's time
+        assertEquals(Decision.Task.COLLECT, decide().task);
+        world.update(25.5, HiveState.FAR_UP); // now there isn't
+        assertEquals(Decision.Task.PARK, decide().task);
+    }
+
+    @Test
+    public void aTipCanBeatParkIfWeChooseIt() {
+        world.update(4, HiveState.AUDIENCE_UP);
+        shoot(4);
+        world.collected(Source.GARDEN, 4);
+        at(Place.SHOOT_AUDIENCE);
+        world.update(26.8, HiveState.AUDIENCE_UP);
+        assertEquals(Decision.Task.PARK, decide().task);
+        settings.tipBeatsPark = true;
+        assertEquals(Decision.Task.SHOOT, decide().task);
+        world.update(28.5, HiveState.AUDIENCE_UP);
+        assertEquals("too late for either", Decision.Task.PARK, decide().task);
+    }
+
     // ----- Found in the Phase 2 review -----
 
     @Test

@@ -13,6 +13,11 @@ public class PlannerSettings {
     public Route route = Route.FAST;
     /** First choice first. null = the route's own order. */
     public Source[] sourceOrder = null;
+    /**
+     * True: if we hold enough to finish a tip, shoot even when it makes us miss PARK. A TIP is 20 points
+     * and PARK is 5. False: always leave in time to park.
+     */
+    public boolean tipBeatsPark = false;
     /** FAST only. See Route.shootingSpots(). */
     public boolean shootFromCorners = true;
     /** Go and shoot once we hold this many, even if it won't finish the tip. */

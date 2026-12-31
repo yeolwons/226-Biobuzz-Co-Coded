@@ -135,5 +135,6 @@ public class AutoConstants {
     public static final double EST_FAST_DRIVE_IN_SECONDS = 0.5; // last 9 in into a FLOWER, slowing down
     public static final double EST_READY_TO_SHOOT_SECONDS = 0.5; // settle and aim
     public static final double EST_FIRST_SPIN_UP_SECONDS = 1.5; // extra before the first shot
+    public static final double EST_BALL_FLIGHT_SECONDS = 0.6;
     public static final double EST_SECONDS_PER_BALL = 0.375; // 4 balls in the 1.5 s used today
 }

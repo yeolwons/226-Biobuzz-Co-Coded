@@ -54,13 +54,11 @@ public class Planner {
 
         // 6. Get more, if there is time to come back and shoot them.
         if (!full) {
-            for (Source source : settings.order()) {
-                int balls = Math.min(world.getRemaining(source), AutoConstants.MAX_BALLS_HELD - held);
-                boolean worthIt = balls >= AutoConstants.PLAN_MIN_PICKUP
-                        || (balls > 0 && held + balls >= needed);
-                if (worthIt && collectFits(world, source)) {
-                    return Decision.collect(source, settings.route.from(source), balls, "need " + needed + " to tip, holding " + held);
-                }
+            Source next = nextSource(world, held, needed);
+            if (next != null) {
+                return Decision.collect(next, settings.route.from(next), ballsAt(world, next),
+                        (world.isFixingAMiss() ? "quickest way to fix a miss, need " : "need ")
+                                + needed + " to tip, holding " + held);
             }
         }
 
@@ -75,7 +73,18 @@ public class Planner {
 
     /** Check this every loop, even in the middle of a task. */
     public boolean mustPark(WorldState world) {
+        if (settings.tipBeatsPark && canStillFinishATip(world)) return false;
         return world.getTimeLeftSeconds() <= secondsFromHere(world, settings.route.park) + AutoConstants.PARK_MARGIN_SECONDS;
+    }
+
+    /** We hold enough, and there's time to get them in before AUTO ends, ignoring PARK. */
+    private boolean canStillFinishATip(WorldState world) {
+        int needed = world.getBallsToTip();
+        if (needed == 0 || world.getPollenHeld() < needed || world.isSwingStuck()) return false;
+
+        Place spot = nearestShootingSpot(world, world.getBlueViewX(), world.getBlueViewY());
+        return secondsFromHere(world, spot) + times.shootSeconds(needed) + AutoConstants.EST_BALL_FLIGHT_SECONDS
+                <= world.getTimeLeftSeconds();
     }
 
     /** Could we still get enough balls in for one more tip, following the route, and park on time? */
@@ -125,22 +134,57 @@ public class Planner {
                 + times.driveSeconds(spot, settings.route.park)
                 + AutoConstants.PARK_MARGIN_SECONDS;
 
-        return seconds <= world.getTimeLeftSeconds() ? Decision.shoot(spot, balls, reason) : null;
+        if (seconds <= world.getTimeLeftSeconds()) return Decision.shoot(spot, balls, reason);
+        if (settings.tipBeatsPark && canStillFinishATip(world)) {
+            return Decision.shoot(spot, balls, "a tip is worth more than PARK");
+        }
+        return null;
+    }
+
+    /**
+     * The first source on the route that fits. But when a shot missed, the one that gets more balls to
+     * that CELL quickest. Null if nothing fits.
+     */
+    private Source nextSource(WorldState world, int held, int needed) {
+        Source best = null;
+        double bestSeconds = Double.POSITIVE_INFINITY;
+
+        for (Source source : settings.order()) {
+            int balls = ballsAt(world, source);
+            boolean worthIt = balls >= AutoConstants.PLAN_MIN_PICKUP || (balls > 0 && held + balls >= needed);
+            if (!worthIt || !collectFits(world, source)) continue;
+            if (!world.isFixingAMiss()) return source;
+
+            double seconds = secondsToCollectAndShoot(world, source);
+            if (seconds < bestSeconds) {
+                best = source;
+                bestSeconds = seconds;
+            }
+        }
+        return best;
+    }
+
+    private static int ballsAt(WorldState world, Source source) {
+        return Math.min(world.getRemaining(source), AutoConstants.MAX_BALLS_HELD - world.getPollenHeld());
     }
 
     private boolean collectFits(WorldState world, Source source) {
-        Place spot = nearestShootingSpot(world, settings.route.to(source).blueX, settings.route.to(source).blueY);
-        int heldAfter = Math.min(AutoConstants.MAX_BALLS_HELD,
-                world.getPollenHeld() + world.getRemaining(source));
-
-        double seconds = secondsFromHere(world, settings.route.from(source))
-                + times.pickupSeconds(settings.route, source)
-                + times.driveSeconds(settings.route.to(source), spot)
-                + times.shootSeconds(ballsToShoot(world, heldAfter))
+        Place to = settings.route.to(source);
+        Place spot = nearestShootingSpot(world, to.blueX, to.blueY);
+        return secondsToCollectAndShoot(world, source)
                 + times.driveSeconds(spot, settings.route.park)
-                + AutoConstants.PARK_MARGIN_SECONDS;
+                + AutoConstants.PARK_MARGIN_SECONDS <= world.getTimeLeftSeconds();
+    }
 
-        return seconds <= world.getTimeLeftSeconds();
+    private double secondsToCollectAndShoot(WorldState world, Source source) {
+        Place to = settings.route.to(source);
+        Place spot = nearestShootingSpot(world, to.blueX, to.blueY);
+        int heldAfter = Math.min(AutoConstants.MAX_BALLS_HELD, world.getPollenHeld() + world.getRemaining(source));
+
+        return secondsFromHere(world, settings.route.from(source))
+                + times.pickupSeconds(settings.route, source)
+                + times.driveSeconds(to, spot)
+                + times.shootSeconds(ballsToShoot(world, heldAfter));
     }
 
     private int ballsToShoot(WorldState world, int held) {

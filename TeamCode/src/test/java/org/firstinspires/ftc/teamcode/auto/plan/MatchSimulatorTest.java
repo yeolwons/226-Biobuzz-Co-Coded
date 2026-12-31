@@ -54,7 +54,8 @@ public class MatchSimulatorTest {
 
     private static Result playSafely(Setup setup) {
         Result result = new MatchSimulator(setup).run();
-        assertTrue("must finish parked, but parked at " + result.parkedAtSeconds + "\n" + result.log, result.parked);
+        assertTrue("must finish parked, but parked at " + result.parkedAtSeconds + "\n" + result.log,
+                result.parked || setup.settings.tipBeatsPark);
         if (setup.countsBalls) { // without counting, nothing can stop the intake at 4
             assertTrue("G407: never more than 4", result.mostBallsHeld <= AutoConstants.MAX_BALLS_HELD);
         }
@@ -68,22 +69,23 @@ public class MatchSimulatorTest {
         return result;
     }
 
-    private static Map<String, Result> scenarios() {
+    private static Map<String, Result> scenarios(Route route) {
+        Change on = s -> s.settings.route = route;
         Map<String, Result> all = new LinkedHashMap<>();
-        all.put("Perfect run", play());
-        all.put("1 miss (first shot)", play(s -> s.missedShots.add(1)));
-        all.put("1 miss (6th shot)", play(s -> s.missedShots.add(6)));
-        all.put("3 misses", play(s -> s.missedShots.addAll(Arrays.asList(2, 6, 10))));
-        all.put("Tips one ball early", play(s -> s.trueTipLoad = AutoConstants.TIP_LOAD - 1));
-        all.put("Tips one ball late", play(s -> s.trueTipLoad = AutoConstants.TIP_LOAD + 1));
-        all.put("No Limelight", play(s -> s.camera = Camera.NONE));
-        all.put("No Limelight, 1 miss (6th shot)", play(s -> s.camera = Camera.NONE, s -> s.missedShots.add(6)));
-        all.put("Empty audience FLOWER", play(s -> s.trueBalls.put(Source.FLOWER_AUDIENCE, 0)));
-        all.put("No partner balls", play(s -> s.trueBalls.put(Source.PARTNER, 0)));
-        all.put("5 s delay", play(s -> s.startDelaySeconds = 5));
-        all.put("Pickups 50% slower", play(s -> s.pickupTimeFactor = 1.5));
-        all.put("HIVE swings 2 s late", play(s -> s.tipDelaySeconds = 2));
-        all.put("Everything empty but preloads", play(s -> {
+        all.put("Perfect run", play(on));
+        all.put("1 miss (first shot)", play(on, s -> s.missedShots.add(1)));
+        all.put("1 miss (6th shot)", play(on, s -> s.missedShots.add(6)));
+        all.put("3 misses", play(on, s -> s.missedShots.addAll(Arrays.asList(2, 6, 10))));
+        all.put("Tips one ball early", play(on, s -> s.trueTipLoad = AutoConstants.TIP_LOAD - 1));
+        all.put("Tips one ball late", play(on, s -> s.trueTipLoad = AutoConstants.TIP_LOAD + 1));
+        all.put("No Limelight", play(on, s -> s.camera = Camera.NONE));
+        all.put("No Limelight, 1 miss (6th shot)", play(on, s -> s.camera = Camera.NONE, s -> s.missedShots.add(6)));
+        all.put("Empty audience FLOWER", play(on, s -> s.trueBalls.put(Source.FLOWER_AUDIENCE, 0)));
+        all.put("No partner balls", play(on, s -> s.trueBalls.put(Source.PARTNER, 0)));
+        all.put("5 s delay", play(on, s -> s.startDelaySeconds = 5));
+        all.put("Pickups 50% slower", play(on, s -> s.pickupTimeFactor = 1.5));
+        all.put("HIVE swings 2 s late", play(on, s -> s.tipDelaySeconds = 2));
+        all.put("Everything empty but preloads", play(on, s -> {
             for (Source source : Source.values()) s.trueBalls.put(source, 0);
         }));
         return all;
@@ -142,8 +144,11 @@ public class MatchSimulatorTest {
 
     @Test
     public void everyScenarioEndsSafely() {
-        Map<String, Result> results = scenarios(); // playSafely() does the checks
-        assertEquals(2, results.get("Perfect run").tips);
+        for (Route route : Route.values()) scenariosEndSafely(scenarios(route)); // playSafely() does the checks
+    }
+
+    private static void scenariosEndSafely(Map<String, Result> results) {
+        assertTrue(results.get("Perfect run").tips >= 2);
         assertEquals("the 4th preload covers a miss", 2, results.get("1 miss (first shot)").tips);
         assertTrue(results.get("No Limelight").tips >= 1);
         assertEquals(1, results.get("Everything empty but preloads").tips);
@@ -220,70 +225,107 @@ public class MatchSimulatorTest {
         try (PrintWriter out = new PrintWriter(file)) {
             out.println("ESTIMATES. Every time in here is a guess until the robot is timed.\n");
 
-            out.println("SCENARIOS (tips, parked at)");
-            for (Map.Entry<String, Result> entry : scenarios().entrySet()) {
-                out.printf(Locale.US, "  %-34s %d tips  %.1f s%n",
-                        entry.getKey(), entry.getValue().tips, entry.getValue().parkedAtSeconds);
+            for (Route route : Route.values()) {
+                out.println("SCENARIOS, " + route + " route (tips, parked at)");
+                for (Map.Entry<String, Result> entry : scenarios(route).entrySet()) {
+                    out.printf(Locale.US, "  %-34s %d tips  %.1f s%n",
+                            entry.getKey(), entry.getValue().tips, entry.getValue().parkedAtSeconds);
+                }
+                out.println();
             }
 
-            out.println("\nPERFECT RUN, STEP BY STEP");
-            for (String line : play().log) out.println("  " + line);
+            out.println("PERFECT RUN, FAST route, 1 s pickups and 1 s feeds");
+            for (String line : play(MatchSimulatorTest::oneSecond).log) out.println("  " + line);
 
-            out.println("\n1,000 RANDOM MATCHES EACH: camera");
-            for (double accuracy : new double[]{1, 0.9, 0.8, 0.7}) {
-                for (Camera camera : Camera.values()) {
-                    row(out, percent(accuracy) + " accurate, " + camera, Summary.of(accuracy, s -> s.camera = camera));
+            out.println("\n1,000 RANDOM MATCHES EACH: old and new route");
+            for (boolean quick : new boolean[]{false, true}) {
+                for (double accuracy : new double[]{0.8, 0.9, 0.95, 1}) {
+                    for (Route route : new Route[]{Route.BACKUP, Route.FAST}) {
+                        Change setup = s -> {
+                            s.settings.route = route;
+                            if (quick) oneSecond(s);
+                        };
+                        row(out, (quick ? "1 s waits, " : "today's waits, ") + percent(accuracy) + ", " + route
+                                + ", perfect=" + play(setup).tips, Summary.of(accuracy, setup));
+                    }
                 }
             }
 
-            out.println("\n1,000 RANDOM MATCHES EACH: choices, 90% accurate");
-            row(out, "Plan as it is", Summary.of(0.9));
-            row(out, "Save extra balls (fire 3, save 1)", Summary.of(0.9, s -> s.settings.saveExtraBalls = true));
-            row(out, "Only shoot when holding 4", Summary.of(0.9, s -> s.settings.shootWhenHolding = 4));
-            row(out, "No ball counting", Summary.of(0.9, s -> s.countsBalls = false));
-            row(out, "Partner balls before side FLOWER", Summary.of(0.9, s -> s.settings.sourceOrder = new Source[]{
-                    Source.GARDEN, Source.FLOWER_AUDIENCE, Source.PARTNER, Source.FLOWER_SIDE}));
-            row(out, "Partner does nothing", Summary.of(0.9, s -> s.settings.partnerMode = PartnerMode.NOTHING));
-            for (double seconds : new double[]{3, 6, 9}) {
-                Change shoots = s -> {
-                    s.settings.partnerMode = PartnerMode.SHOOTS;
-                    s.partnerFirstShotSeconds = seconds;
-                    s.settings.partnerShotsDoneSeconds = seconds + 2;
-                };
-                row(out, "Partner shoots 4 from " + (int) seconds + " s, perfect=" + play(shoots).tips,
-                        Summary.of(0.9, shoots));
-            }
+            out.println("\nCHOICES, FAST route, 90% accurate, 1 s waits");
+            row(out, "Plan as it is", Summary.of(0.9, MatchSimulatorTest::oneSecond));
+            row(out, "A tip beats PARK", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.settings.tipBeatsPark = true));
+            row(out, "Better spots than the corners", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.settings.shootFromCorners = false));
+            row(out, "Save extra balls (fire 3, save 1)", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.settings.saveExtraBalls = true));
+            row(out, "No Limelight", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.camera = Camera.NONE));
+            row(out, "No ball counting", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.countsBalls = false));
+            row(out, "Partner leaves nothing", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.trueBalls.put(Source.PARTNER, 0)));
+            row(out, "Partner shoots 4 from 6 s", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> {
+                s.settings.partnerMode = PartnerMode.SHOOTS;
+                s.partnerFirstShotSeconds = 6;
+                s.settings.partnerShotsDoneSeconds = 8;
+            }));
 
-            out.println("\nWHAT 3 TIPS WOULD TAKE: perfect run, then 1,000 random at 90%");
-            speed(out, "Times as estimated now", s -> { });
-            speed(out, "FLOWER pickup 1.0 s (was 2.0)", s -> s.times.flowerPickupSeconds = 1);
-            speed(out, "Feed 4 balls in 1.0 s (was 1.5)", s -> s.times.secondsPerBall = 0.25);
-            speed(out, "Drive 20% quicker", MatchSimulatorTest::driveFaster);
-            speed(out, "20% quicker + FLOWER 1.0 s", s -> {
-                driveFaster(s);
-                s.times.flowerPickupSeconds = 1;
-            });
-            speed(out, "All three", s -> {
-                driveFaster(s);
-                s.times.flowerPickupSeconds = 1;
-                s.times.secondsPerBall = 0.25;
-            });
+            whatRaisesTheChanceOfThree(out);
         }
         assertTrue(file.length() > 0);
     }
 
-    private static void driveFaster(Setup setup) {
-        setup.times.drivingFactor = 0.8;
+    private static void oneSecond(Setup setup) {
+        setup.times.flowerPickupSeconds = 1;
+        setup.times.secondsPerBall = 0.25;
+    }
+
+    /** Each improvement alone, all of them, and the best sets of three. */
+    private static void whatRaisesTheChanceOfThree(PrintWriter out) {
+        Map<String, Change> improvements = new LinkedHashMap<>();
+        improvements.put("FLOWER pickup 2.0 to 1.0 s", s -> s.times.flowerPickupSeconds = 1);
+        improvements.put("Feed 4 balls 1.5 to 1.0 s", s -> s.times.secondsPerBall = 0.25);
+        improvements.put("Drive 20% quicker", s -> s.times.drivingFactor = 0.8);
+        improvements.put("Settle and aim 0.5 to 0.2 s", s -> s.times.readyToShootSeconds = 0.2);
+        improvements.put("First spin-up 1.5 to 0.5 s", s -> s.firstSpinUpSeconds = 0.5);
+        improvements.put("A tip beats PARK", s -> s.settings.tipBeatsPark = true);
+        improvements.put("Accuracy 90 to 95%", s -> s.shotAccuracy = 0.95);
+
+        Change[] all = improvements.values().toArray(new Change[0]);
+        out.println("\nWHAT RAISES THE CHANCE OF 3 TIPS, FAST route, from 90% accuracy and today's waits");
+        row(out, "Today", Summary.of(0.9));
+        for (Map.Entry<String, Change> entry : improvements.entrySet()) {
+            row(out, "Only: " + entry.getKey(), Summary.of(0.9, entry.getValue()));
+        }
+        row(out, "All of them", Summary.of(0.9, all));
+
+        // Every set of three, best first
+        List<String> names = new ArrayList<>(improvements.keySet());
+        List<Object[]> threes = new ArrayList<>();
+        for (int a = 0; a < names.size(); a++) {
+            for (int b = a + 1; b < names.size(); b++) {
+                for (int c = b + 1; c < names.size(); c++) {
+                    threes.add(new Object[]{names.get(a) + " + " + names.get(b) + " + " + names.get(c), Summary.of(0.9,
+                            improvements.get(names.get(a)), improvements.get(names.get(b)), improvements.get(names.get(c)))});
+                }
+            }
+        }
+        threes.sort((x, y) -> {
+            Summary first = (Summary) x[1];
+            Summary second = (Summary) y[1];
+            int byThreeTips = second.matchesWithTips[3] - first.matchesWithTips[3];
+            return byThreeTips != 0 ? byThreeTips : Double.compare(second.averageTips, first.averageTips);
+        });
+        out.println("  The best sets of three:");
+        for (Object[] three : threes.subList(0, 6)) out.println("    " + three[0] + "\n      " + three[1]);
+
+        row(out, "All, and 100% accurate", Summary.of(1, s -> {
+            for (Change change : all) change.apply(s);
+            s.shotAccuracy = 1;
+        }));
+        row(out, "All, and shooting while driving", Summary.of(0.9, s -> {
+            for (Change change : all) change.apply(s);
+            s.times.shootsWhileDriving = true;
+        }));
     }
 
     private static void row(PrintWriter out, String name, Summary summary) {
-        out.printf(Locale.US, "  %-36s %s%n", name, summary);
-    }
-
-    private static void speed(PrintWriter out, String name, Change change) {
-        Result perfect = play(change);
-        out.printf(Locale.US, "  %-36s perfect %d tips, parked %.1f s | %s%n",
-                name, perfect.tips, perfect.parkedAtSeconds, Summary.of(0.9, change));
+        out.printf(Locale.US, "  %-46s %s%n", name, summary);
     }
 
     private static String percent(double part) {
