@@ -106,4 +106,50 @@ public class PlannerTest {
     public void everyDecisionSaysWhy() {
         assertTrue(decide().toString().length() > 10);
     }
+
+    // ----- Found in the Phase 2 review -----
+
+    @Test
+    public void neverPicksUpMoreThanFits() {
+        world.update(4, HiveState.AUDIENCE_UP); // tip 1 came early, and we still hold 4
+        shoot(2);
+        assertEquals("holding 2, so only 2 more (G407)", 2, decide().ballsToPickUp);
+    }
+
+    @Test
+    public void doesNotCrossTheFieldForOneBall() {
+        shoot(4);
+        world.update(4, HiveState.AUDIENCE_UP);
+        world.collected(Source.GARDEN, 3); // one left there
+        shoot(3);
+        assertEquals(Source.FLOWER_AUDIENCE, decide().source);
+    }
+
+    @Test
+    public void rule3DoesNotTrustAGuess() {
+        settings.targetTips = 1;
+        shoot(4);
+        world.update(3, HiveState.UNKNOWN);
+        assertEquals(1, world.getTips());
+        assertEquals("keep going until the camera agrees", Decision.Task.COLLECT, decide().task);
+    }
+
+    @Test
+    public void rule6AlsoHoldsFireWhileTheHiveMoves() {
+        world.update(4, HiveState.AUDIENCE_UP);
+        shoot(2);
+        at(Place.SHOOT_AUDIENCE);
+        world.update(24.5, HiveState.SWINGING);
+        assertEquals(Decision.Task.WAIT, decide().task);
+    }
+
+    @Test
+    public void doesNotWaitForeverForAStuckHive() {
+        world.update(4, HiveState.AUDIENCE_UP);
+        at(Place.SHOOT_AUDIENCE);
+        world.update(8, HiveState.SWINGING);
+        assertEquals(Decision.Task.WAIT, decide().task);
+        world.update(13, HiveState.SWINGING);
+        assertTrue(decide().task != Decision.Task.WAIT);
+    }
 }

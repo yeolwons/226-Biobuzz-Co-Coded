@@ -27,9 +27,13 @@ public class WorldState {
     private double cellLoad = AutoConstants.STARTING_NECTAR * AutoConstants.NECTAR_LOAD;
     private int tips = 0;
     private boolean lastTipAssumed = false; // true until the camera agrees
+    private double loadBeforeLastTip = 0;   // so a wrong guess can be taken back
+    private boolean partnerShotsCounted;
+    private final double partnerShotsDoneSeconds;
 
     private double lastShotSeconds = Double.NEGATIVE_INFINITY;
     private double lastSwingSeconds = Double.NEGATIVE_INFINITY;
+    private double swingStartedSeconds = Double.NaN;
     private boolean sawSwing = false;
 
     public WorldState(boolean blueAlliance, PlannerSettings settings) {
@@ -42,6 +46,8 @@ public class WorldState {
         if (settings.partnerMode != PartnerMode.DROPS) {
             remaining.put(Source.PARTNER, 0);
         }
+        partnerShotsCounted = settings.partnerMode != PartnerMode.SHOOTS;
+        partnerShotsDoneSeconds = settings.partnerShotsDoneSeconds;
         setBlueViewPosition(Place.START.blueX, Place.START.blueY);
     }
 
@@ -58,6 +64,7 @@ public class WorldState {
         setPosition(blueAlliance ? blueX : 144 - blueX, blueAlliance ? blueY : 144 - blueY);
     }
 
+    /** Call after every pickup, even if we got 0. If the source ran out, also call sourceIsEmpty(). */
     public void collected(Source source, int balls) {
         pollenHeld = Math.min(AutoConstants.MAX_BALLS_HELD, pollenHeld + balls);
         remaining.put(source, Math.max(0, remaining.get(source) - balls));
@@ -83,6 +90,14 @@ public class WorldState {
         this.elapsedSeconds = elapsedSeconds;
         this.hiveState = seen;
 
+        countPartnerShots();
+
+        if (seen != HiveState.SWINGING) {
+            swingStartedSeconds = Double.NaN;
+        } else if (Double.isNaN(swingStartedSeconds)) {
+            swingStartedSeconds = elapsedSeconds;
+        }
+
         if (seen == HiveState.SWINGING) {
             sawSwing = true;
             lastSwingSeconds = elapsedSeconds;
@@ -92,6 +107,15 @@ public class WorldState {
             sawSwing = false;
             believeCamera(seen == HiveState.FAR_UP ? HiveCell.FAR : HiveCell.AUDIENCE);
         }
+    }
+
+    /** If our partner shoots too, expect their balls in the CELL once they should be done. */
+    private void countPartnerShots() {
+        if (partnerShotsCounted || elapsedSeconds < partnerShotsDoneSeconds) return;
+
+        partnerShotsCounted = true;
+        cellLoad += Source.STARTING_POLLEN;
+        lastShotSeconds = elapsedSeconds;
     }
 
     private void believeCamera(HiveCell seenRaised) {
@@ -106,7 +130,7 @@ public class WorldState {
             // We guessed a tip that didn't happen. Take it back.
             tips--;
             raisedCell = seenRaised;
-            cellLoad = AutoConstants.TIP_LOAD - 1;
+            cellLoad = Math.min(loadBeforeLastTip, AutoConstants.TIP_LOAD - 1);
             lastTipAssumed = false;
         } else {
             countTip(false); // a real tip, maybe earlier than we expected
@@ -115,8 +139,10 @@ public class WorldState {
 
     private void guessWithoutCamera() {
         // From a shooting spot, the tags turn away when the HIVE tips. So "it was swinging and now
-        // the tags are gone" means it tipped.
-        boolean swungAway = sawSwing
+        // the tags are gone" means it tipped. But only if the CELL was nearly full: a glimpse of a
+        // swing we already counted, or a shaky picture, must not count as another tip.
+        boolean nearlyFull = cellLoad >= AutoConstants.TIP_LOAD - AutoConstants.TIP_EARLY_BALLS;
+        boolean swungAway = sawSwing && nearlyFull
                 && elapsedSeconds - lastSwingSeconds > AutoConstants.TIP_AFTER_SWING_LOST_SECONDS;
         boolean shotEnough = isWaitingForTip()
                 && elapsedSeconds - lastShotSeconds > AutoConstants.TIP_AFTER_LAST_SHOT_SECONDS;
@@ -128,6 +154,7 @@ public class WorldState {
 
     private void countTip(boolean assumed) {
         tips++;
+        loadBeforeLastTip = cellLoad;
         raisedCell = raisedCell.opposite();
         cellLoad = 0; // it spilled, and the CELL that is up now was empty
         lastTipAssumed = assumed;
@@ -194,6 +221,11 @@ public class WorldState {
     /** Tips so far, including any we assumed because the camera couldn't see. */
     public int getTips() {
         return tips;
+    }
+
+    /** The HIVE has looked like it's moving for too long. It may be stuck, so don't wait for it. */
+    public boolean isSwingStuck() {
+        return elapsedSeconds - swingStartedSeconds > AutoConstants.HIVE_STUCK_SECONDS;
     }
 
     public boolean isLastTipAssumed() {

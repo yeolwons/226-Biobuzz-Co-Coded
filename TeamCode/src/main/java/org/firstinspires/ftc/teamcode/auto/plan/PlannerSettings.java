@@ -7,6 +7,8 @@ public class PlannerSettings {
     /** Go and park once we have this many tips. */
     public int targetTips = 3;
     public PartnerMode partnerMode = PartnerMode.DROPS;
+    /** Only for SHOOTS: when their 4 balls should all be in. Agree this with the partner. */
+    public double partnerShotsDoneSeconds = AutoConstants.PLAN_PARTNER_SHOTS_DONE_SECONDS;
     /** First choice first. Change the default order in AutoConstants. */
     public Source[] sourceOrder = AutoConstants.PLAN_SOURCE_ORDER;
     /** Go and shoot once we hold this many, even if it won't finish the tip. */

@@ -27,12 +27,12 @@ public class Planner {
         int needed = world.getBallsToTip();
 
         // 2. Enough balls are in, so see whether it tipped before using the ones we saved.
-        if (world.isWaitingForTip() && held > 0 && isAtShootingSpot(world)) {
+        if (world.isWaitingForTip() && held > 0 && isAtShootingSpot(world) && !world.isSwingStuck()) {
             return Decision.waitHere("shot enough, checking for a tip");
         }
 
-        // 3. We have all the tips we want.
-        if (world.getTips() >= settings.targetTips) {
+        // 3. We have all the tips we want, and the last one wasn't just a guess.
+        if (world.getTips() >= settings.targetTips && !world.isLastTipAssumed()) {
             return Decision.park("got " + world.getTips() + " tips");
         }
 
@@ -40,9 +40,6 @@ public class Planner {
         boolean canFinishTip = needed > 0 && held >= needed;
         boolean full = held >= settings.shootWhenHolding;
         if (canFinishTip || full) {
-            if (world.getHiveState() == HiveState.SWINGING && isAtShootingSpot(world)) {
-                return Decision.waitHere("HIVE is moving");
-            }
             Decision shoot = shootIfItFits(world, canFinishTip ? "can finish the tip" : "holding " + held);
             if (shoot != null) return shoot;
         }
@@ -50,8 +47,11 @@ public class Planner {
         // 5. Get more, if there is time to come back and shoot them.
         if (!full) {
             for (Source source : settings.sourceOrder) {
-                if (world.getRemaining(source) > 0 && collectFits(world, source)) {
-                    return Decision.collect(source, "need " + needed + " to tip, holding " + held);
+                int balls = Math.min(world.getRemaining(source), AutoConstants.MAX_BALLS_HELD - held);
+                boolean worthIt = balls >= AutoConstants.PLAN_MIN_PICKUP
+                        || (balls > 0 && held + balls >= needed);
+                if (worthIt && collectFits(world, source)) {
+                    return Decision.collect(source, balls, "need " + needed + " to tip, holding " + held);
                 }
             }
         }
@@ -70,7 +70,12 @@ public class Planner {
         return world.getTimeLeftSeconds() <= secondsFromHere(world, Place.PARK) + AutoConstants.PARK_MARGIN_SECONDS;
     }
 
+    /** SHOOT, or WAIT if we're there but the HIVE is moving, or null if we can't. */
     private Decision shootIfItFits(WorldState world, String reason) {
+        if (world.getHiveState() == HiveState.SWINGING && isAtShootingSpot(world)) {
+            return world.isSwingStuck() ? null : Decision.waitHere("HIVE is moving");
+        }
+
         Place spot = nearestShootingSpot(world, world.getBlueViewX(), world.getBlueViewY());
         int balls = ballsToShoot(world, world.getPollenHeld());
 

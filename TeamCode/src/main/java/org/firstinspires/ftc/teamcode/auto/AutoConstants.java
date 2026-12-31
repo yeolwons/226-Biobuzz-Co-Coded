@@ -69,6 +69,10 @@ public class AutoConstants {
     // Go and shoot once we hold this many. 3 did better than 4 in the simulator, because going
     // back for one more ball costs more time than it is worth.
     public static final int PLAN_SHOOT_WHEN_HOLDING = 3;
+    // Don't make a trip for fewer balls than this, unless it finishes the tip.
+    public static final int PLAN_MIN_PICKUP = 2;
+    // When a partner who shoots should be finished. Agree this with them before the match.
+    public static final double PLAN_PARTNER_SHOTS_DONE_SECONDS = 8;
     public static final double PARK_MARGIN_SECONDS = 1.0;
     public static final double AT_PLACE_INCHES = 4.0;
 
@@ -79,6 +83,11 @@ public class AutoConstants {
     public static final double TIP_AFTER_LAST_SHOT_SECONDS = 1.5;
     // Camera saw it swinging, then lost the tags for this long: it tipped.
     public static final double TIP_AFTER_SWING_LOST_SECONDS = 0.5;
+
+    // A CELL this many balls short of full might still tip, because fields vary.
+    public static final double TIP_EARLY_BALLS = 2;
+    // If the HIVE seems to move for longer than this, stop waiting for it.
+    public static final double HIVE_STUCK_SECONDS = 4;
 
     // ----- Time ESTIMATES for the planner and simulator -----
     // TODO: replace every one of these with times measured on the robot.

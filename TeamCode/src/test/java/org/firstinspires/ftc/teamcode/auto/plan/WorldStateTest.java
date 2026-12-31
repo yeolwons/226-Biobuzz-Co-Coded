@@ -116,4 +116,52 @@ public class WorldStateTest {
         assertEquals(101, red.getBlueViewX(), 0.001);
         assertEquals(HiveCell.FAR, red.getBlueViewRaisedCell());
     }
+
+    // ----- Found in the Phase 2 review -----
+
+    @Test
+    public void oneSlowTipIsNotCountedTwice() {
+        shoot(4);
+        world.update(1.6, HiveState.UNKNOWN);
+        assertEquals("guessed", 1, world.getTips());
+        world.update(1.7, HiveState.SWINGING); // the same tip, seen late
+        world.update(2.5, HiveState.UNKNOWN);
+        assertEquals(1, world.getTips());
+        world.update(3, HiveState.AUDIENCE_UP);
+        assertEquals(1, world.getTips());
+        assertEquals("the new CELL is empty", 8, world.getBallsToTip());
+    }
+
+    @Test
+    public void aShakyPictureWithNoShotsIsNotATip() {
+        world.update(1, HiveState.SWINGING);
+        world.update(2, HiveState.UNKNOWN);
+        assertEquals(0, world.getTips());
+        world.update(3, HiveState.FAR_UP);
+        assertEquals("nothing was added", 3, world.getBallsToTip());
+    }
+
+    @Test
+    public void takingBackAGuessRestoresTheLoad() {
+        shoot(1); // load 6, so close enough for a swing to count
+        world.update(1, HiveState.SWINGING);
+        world.update(2, HiveState.UNKNOWN);
+        assertEquals(1, world.getTips());
+        world.update(3, HiveState.FAR_UP);
+        assertEquals(0, world.getTips());
+        assertEquals(2, world.getBallsToTip());
+    }
+
+    @Test
+    public void countsOnAPartnerWhoShoots() {
+        PlannerSettings settings = new PlannerSettings();
+        settings.partnerMode = PartnerMode.SHOOTS;
+        settings.partnerShotsDoneSeconds = 8;
+        WorldState shared = new WorldState(true, settings);
+        shared.update(4, HiveState.AUDIENCE_UP);
+        assertEquals(8, shared.getBallsToTip());
+        shared.update(8.1, HiveState.UNKNOWN);
+        shared.update(8.2, HiveState.UNKNOWN);
+        assertEquals("their 4, counted once", 4, shared.getBallsToTip());
+    }
 }

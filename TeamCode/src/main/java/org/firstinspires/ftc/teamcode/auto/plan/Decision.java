@@ -9,37 +9,41 @@ public class Decision {
     public final Source source;
     /** Where to drive. Null for WAIT. */
     public final Place place;
+    /** Only for COLLECT, otherwise 0. Stop the intake at this many, so we never hold more than 4 (G407). */
+    public final int ballsToPickUp;
     /** Only for SHOOT, otherwise 0. */
     public final int ballsToShoot;
     public final String reason;
 
-    private Decision(Task task, Source source, Place place, int ballsToShoot, String reason) {
+    private Decision(Task task, Source source, Place place, int ballsToPickUp, int ballsToShoot,
+                     String reason) {
         this.task = task;
         this.source = source;
         this.place = place;
+        this.ballsToPickUp = ballsToPickUp;
         this.ballsToShoot = ballsToShoot;
         this.reason = reason;
     }
 
-    static Decision collect(Source source, String reason) {
-        return new Decision(Task.COLLECT, source, source.from, 0, reason);
+    static Decision collect(Source source, int balls, String reason) {
+        return new Decision(Task.COLLECT, source, source.from, balls, 0, reason);
     }
 
     static Decision shoot(Place place, int balls, String reason) {
-        return new Decision(Task.SHOOT, null, place, balls, reason);
+        return new Decision(Task.SHOOT, null, place, 0, balls, reason);
     }
 
     static Decision waitHere(String reason) {
-        return new Decision(Task.WAIT, null, null, 0, reason);
+        return new Decision(Task.WAIT, null, null, 0, 0, reason);
     }
 
     static Decision park(String reason) {
-        return new Decision(Task.PARK, null, Place.PARK, 0, reason);
+        return new Decision(Task.PARK, null, Place.PARK, 0, 0, reason);
     }
 
     @Override
     public String toString() {
-        String what = task == Task.COLLECT ? task + " " + source
+        String what = task == Task.COLLECT ? task + " " + ballsToPickUp + " " + source
                 : task == Task.SHOOT ? task + " " + ballsToShoot + " from " + place
                 : task.toString();
         return what + ": " + reason;
