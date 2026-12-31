@@ -91,7 +91,7 @@ public class AutoExecutor {
         aimer = new Aimer(field);
     }
 
-    /** Do just this one task, then stop. For test OpModes. */
+    /** Do just this one task, then stop. For test OpModes. The shooter only runs if the task shoots. */
     public void runOnly(Decision task, double timeoutFactor) {
         onlyTask = task;
         this.timeoutFactor = timeoutFactor;
@@ -500,7 +500,8 @@ public class AutoExecutor {
         HiveCell cell = task.task == Decision.Task.SHOOT ? target : cellFor(goingTo);
 
         ShotTable.Shot shot = shots.forDistance(aimer.shotInches(cell, there));
-        robot.setShooterRPM(shot.rpm);
+        boolean onlyDriving = onlyTask != null && onlyTask.ballsToShoot == 0;
+        robot.setShooterRPM(onlyDriving ? 0 : shot.rpm);
         robot.setHoodDegrees(shot.hoodDegrees);
 
         boolean driving = step == Step.DRIVE || step == Step.DRIVE_IN || step == Step.LOWER_ARM;

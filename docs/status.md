@@ -1,5 +1,7 @@
 # Status after Phase 3
 
+> **Newer:** Phase 3.5 is in [phase-3.5-fast-route.md](phase-3.5-fast-route.md), and Phase 4 is in [phase-4-executor.md](phase-4-executor.md).
+
 Written before any Phase 3.5 change. **Nothing on this branch has run on the robot.**
 
 ## Done

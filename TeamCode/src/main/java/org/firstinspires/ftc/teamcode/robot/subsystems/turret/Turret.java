@@ -132,6 +132,11 @@ public class Turret {
         turret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
+    /** Motor off, right now. It moves again on the next update(). */
+    public void stop() {
+        turret.setPower(0);
+    }
+
     /** For tests: no power and no brake, so a person can turn it. */
     public void letTurnByHand() {
         turret.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);

@@ -14,12 +14,12 @@
 - **As drawn, the robot goes into a wall, a FLOWER or the HIVE on 3 of the 6 paths,** and passes within 1.2 in on the other 3. All are fixed. It costs about 1 s more driving.
 - **The field is probably 141.5 in, not 144.** That explains the 2.8 in start gap. Please measure it.
 - **Going around the HIVE takes about as long as going under it**, with less risk. I made around the default. You decide.
-- **After the waits, accuracy decides everything.**
+- **Time is the main thing stopping a third tip.** With today's waits the whole route takes 31.4 s. After that, accuracy decides.
 
 ## Your decisions
 
 1. **Path 1: around or under?** (`FAST_DRIVE_UNDER_HIVE`)
-2. **Can a tip beat PARK?** If we hold the winning balls late, shoot them and maybe miss PARK: 20 points against 5. With today's waits it is worth about 4 points a match, and 1 to 2 with 1 s waits. (`tipBeatsPark`, off now)
+2. **Can a tip beat PARK?** If we hold the winning balls late, shoot them and maybe miss PARK: 20 points against 5. With today's waits it is worth about 3 points a match, and under 1 with 1 s waits. (`tipBeatsPark`, off now)
 3. **Shoot from the two corners, or from better spots?** Measure first, see below. (`shootFromCorners`, on now)
 
 ## Field size: which theory fits
@@ -103,12 +103,13 @@ Average tips over 1,000 random matches, and how many got 3. The random matches a
 
 | Accuracy | Old route, today's waits | New route, today's waits | Old route, 1 s waits | New route, 1 s waits |
 |---|---|---|---|---|
-| 80% | 1.42 | 1.35 | 1.55 | **1.68**, 1% get 3 |
-| 90% | 1.61 | 1.56 | 1.73 | **1.89**, 5% get 3 |
-| 95% | 1.70 | 1.67 | 1.81 | **2.02**, 11% get 3 |
-| 100% | 1.83 | 1.84 | 1.91 | **2.16**, 19% get 3 |
+| 80% | 1.42 | 1.41 | 1.55 | **1.68**, 1% get 3 |
+| 90% | 1.61 | 1.60 | 1.73 | **1.86**, 3% get 3 |
+| 95% | 1.70 | 1.70 | 1.81 | **1.96**, 6% get 3 |
+| 100% | 1.83 | 1.84 | 1.91 | **2.08**, 10% get 3 |
 
-- With today's waits the old route is slightly better. **The new route only pays off with faster pickups and feeding.**
+- **Corrected in Phase 4.** The numbers are lower than before, because the robot now stops at the side FLOWER to lower the arm. That costs 0.6 s, until you measure the arm at under about 0.2 s.
+- With today's waits the routes are equal. **The new route only pays off with faster pickups and feeding.**
 - A perfect run of the new route with 1 s waits gets 3 tips and parks at about 27 s.
 - **3 tips is still rare**, even at 100% accuracy. One reason is that in 48% of my random matches some balls are missing. That number is my guess, not data.
 - **A slow arm ends it:** if the arm takes 1.0 s, no random match gets 3.
@@ -119,12 +120,13 @@ I tried every set of three, from 90% accuracy and today's waits:
 
 | Set | Matches with 3 tips | Average |
 |---|---|---|
-| **95% accuracy + FLOWER pickup in 1 s + shooting while driving** | **24%** | 2.19 |
-| 95% accuracy + FLOWER pickup in 1 s + driving 20% quicker | 20% | 2.11 |
-| 95% accuracy + feed 4 balls in 1 s + driving 20% quicker | 17% | 2.07 |
+| **FLOWER pickup in 1 s + 95% accuracy + shooting while driving** | **24%** | 2.18 |
+| FLOWER pickup in 1 s + feed 4 balls in 1 s + driving 20% quicker | 13% | 1.96 |
+| FLOWER pickup in 1 s + feed 4 balls in 1 s + settling in 0.2 s, not 0.5 | 13% | 1.96 |
 
-- **Shooting while driving is the biggest single gain:** 13% get 3 with it alone, and none with any other one alone. But I simulated the best case, where it costs no time and no accuracy. It is also the hardest to build.
-- **My advice, in order: accuracy, then FLOWER pickup, then driving quicker.** Those are testing and tuning. Plan shooting while driving after that, as the next step for a third tip.
+- **It's mostly about time.** Without shooting while driving, the best sets are all time savings, and accuracy isn't in any of them.
+- **My advice, in order: FLOWER pickup, then feeding, then accuracy.** The first two are tuning.
+- **Shooting while driving is the biggest single gain** (13% with it alone, 0% with any other one alone). But I simulated the best case, where it costs no time and no accuracy, and it is the hardest to build. Plan it after the others.
 
 ### Other findings
 

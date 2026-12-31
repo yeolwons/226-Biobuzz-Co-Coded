@@ -58,6 +58,11 @@ public class FlowerIntake {
         this.position = position;
     }
 
+    /** The servo moves on the next update(). */
+    public void setDown(boolean down) {
+        position = down ? FlowerIntakePosition.DOWN : FlowerIntakePosition.UP;
+    }
+
     public void switchPosition() {
         if (position == FlowerIntakePosition.UP) {
             position = FlowerIntakePosition.DOWN;

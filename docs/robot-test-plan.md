@@ -2,7 +2,7 @@
 
 Do these in order. **If a step says stop, don't go on. Tell us what you saw.** Keep one person on the Stop button whenever the robot moves.
 
-Steps 1 and 2 work today. Steps 3, 4 and 6 need the test OpModes from Phase 4.
+Steps 1 to 5 use OpModes in the TeleOp list, group "Test". Step 6 needs the auto from Phase 5.
 
 ## 1. Field size and start pose (10 minutes, robot off)
 
@@ -26,9 +26,24 @@ Follow [phase-1-hive-test.md](phase-1-hive-test.md).
 
 **Stop if** the cable pulls tight, heights change by more than 2 in as the turret turns, or any tip is missed or counted twice.
 
-## 3. Path 1 at low speed (20 minutes)
+## 3. Turret aiming (15 minutes)
 
-- [ ] No balls, shooter off, 30% speed. Run it 3 times.
+OpMode: **Turret Aim Test**. The wheels are never powered. Push the robot by hand.
+
+- [ ] Robot at the start, turret straight ahead, then Init. Press **A** to start aiming.
+- [ ] Look along the barrel. It should point at the middle of the CELL that's up.
+- [ ] Push the robot around our half of the field. It should keep pointing there.
+- [ ] Drive it past the HIVE by hand. The turret must swing the long way round once, and the cable must not catch.
+- [ ] If it's off by the same angle everywhere, use the dpad to fix it, and write that number in `TURRET_TRIM_DEGREES`.
+
+**Stop if** the turret runs into a hard stop, shakes, or is off by more than 5°. If the error is different in each place, the robot's position is wrong, not the turret.
+
+## 3b. Path 1 at low speed (20 minutes)
+
+OpMode: **Route Step Test**, path 1. **The robot drives by itself.** B stops it. The shooter stays off.
+
+- [ ] Time the arm first, down and up. Put the slower one in `EST_ARM_SECONDS`. **If the real arm is slower than that number, it hits the FLOWER.**
+- [ ] No balls, 30% speed. Run it 3 times.
 - [ ] Measure the smallest gap to the HIVE bar. Expect about 2 in.
 - [ ] Check where it stops at the audience FLOWER: within 1 in, every time.
 - [ ] Is the arm fully down at least 6 in before the FLOWER?
@@ -39,7 +54,9 @@ Follow [phase-1-hive-test.md](phase-1-hive-test.md).
 
 ## 4. Each other path alone (40 minutes)
 
-For Paths 2 to 6, start by hand at the right spot. Same speeds as step 3.
+OpMode: **Route Step Test**, paths 2 to 6. The Driver Station shows where to put the robot. Same speeds as step 3b.
+
+- [ ] Leaving a FLOWER: does the arm lift without catching it? Path 2 and path 4 start with the arm up, so run path 1 or 3 first and watch it by hand.
 
 - [ ] Path 2: backs **straight** out of the FLOWER. Put 4 balls in the corner. How many of 4 go in, 5 tries?
 - [ ] Path 3: finished turning before the side FLOWER. Doesn't scrape the blue wall as it leaves.
@@ -52,7 +69,9 @@ For Paths 2 to 6, start by hand at the right spot. Same speeds as step 3.
 
 ## 5. Accuracy from every shooting spot (40 minutes)
 
-Place the robot by hand. The right CELL must be up. Shoot 20 from each spot, in groups of 4.
+OpMode: **Shooting Spot Test**. It shows where to put the robot and counts for you: X for in, B for missed. The START button turns the shooter and turret on. Press Init with the turret straight ahead.
+
+The right CELL must be up. Shoot 20 from each spot, in groups of 4 (Y). If shots miss the same way every time, fix it with the dpad and write down the trim.
 
 | Spot | CELL up | Heading | Went in, of 20 |
 |---|---|---|---|
@@ -65,7 +84,8 @@ Place the robot by hand. The right CELL must be up. Shoot 20 from each spot, in 
 | (115.75, 115.75) | far | 90° | |
 
 - [ ] Time 4 balls from the first to the last.
-- [ ] Time a tip, from the ball that causes it to the HIVE stopping.
+- [ ] Time a tip. The log shows when the HIVE starts to swing and when it stops.
+- [ ] Write down the lowest RPM while feeding. A clear dip for every ball could count our balls later.
 
 **Stop if** any spot is under 14 of 20. Fix that spot before running the route. If a corner is much worse than its replacement spot, set `shootFromCorners` to false.
 

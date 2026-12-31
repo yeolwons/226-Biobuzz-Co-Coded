@@ -15,8 +15,8 @@ import org.firstinspires.ftc.teamcode.robot.utils.Subsystem;
  * While USE_ADJUSTABLE_HOOD is false this does nothing and is always ready, so the robot works with
  * the fixed hood and no hood servo in its configuration.
  *
- * TODO Phase 4: nothing calls setAngle() yet. Don't turn the adjustable hood on before that, or every
- * shot will wait for a hood that never moves.
+ * AutoExecutor and "Shooting Spot Test" set the angle. TeleOp and ThreeTipAuto don't yet, so with the
+ * adjustable hood on, ThreeTipAuto would wait at every shot for a hood that never moves.
  */
 public class Hood implements Subsystem {
     private final Servo servo; // null with the fixed hood

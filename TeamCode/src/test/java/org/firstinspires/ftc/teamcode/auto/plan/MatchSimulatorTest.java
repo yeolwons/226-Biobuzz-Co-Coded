@@ -319,7 +319,10 @@ public class MatchSimulatorTest {
             return byThreeTips != 0 ? byThreeTips : Double.compare(second.averageTips, first.averageTips);
         });
         out.println("  The best sets of three:");
-        for (Object[] three : threes.subList(0, 10)) out.println("    " + three[0] + "\n      " + three[1]);
+        for (Object[] three : threes.subList(0, 4)) out.println("    " + three[0] + "\n      " + three[1]);
+        out.println("  The best sets of three without shooting while driving:");
+        threes.stream().filter(three -> !three[0].toString().contains("Shoot while driving")).limit(4)
+                .forEach(three -> out.println("    " + three[0] + "\n      " + three[1]));
 
         row(out, "All, and 100% accurate", Summary.of(1, s -> {
             for (Change change : all) change.apply(s);
