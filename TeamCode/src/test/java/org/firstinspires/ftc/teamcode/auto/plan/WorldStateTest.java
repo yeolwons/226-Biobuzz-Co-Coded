@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 import org.junit.Test;
@@ -111,8 +112,8 @@ public class WorldStateTest {
     @Test
     public void redIsTurnedToMatchBlue() {
         WorldState red = new WorldState(false, new PlannerSettings());
-        assertEquals(43, red.getX(), 0.001); // 144 - 101
-        assertEquals(9, red.getY(), 0.001);  // 144 - 135
+        assertEquals(Field.OURS.sizeInches - 101, red.getX(), 0.001);
+        assertEquals(Field.OURS.sizeInches - 135, red.getY(), 0.001);
         assertEquals(101, red.getBlueViewX(), 0.001);
         assertEquals(HiveCell.FAR, red.getBlueViewRaisedCell());
     }

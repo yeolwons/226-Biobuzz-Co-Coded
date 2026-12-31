@@ -8,6 +8,7 @@ import com.pedropathing.paths.interpolator.Interpolator;
 import com.pedropathing.paths.interpolator.PiecewiseInterpolator;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
 
@@ -29,15 +30,17 @@ import static org.firstinspires.ftc.teamcode.auto.plan.Place.*;
  */
 public class PathLibrary {
     private static final double ALREADY_THERE_INCHES = 0.5;
-    /** Next to the far wall, drive this far before starting to turn, or stop turning this far before. */
-    private static final double CLEAR_OF_WALL_INCHES = 6;
+    /** Next to a wall, drive this far before starting to turn, or stop turning this far before. */
+    private static final double CLEAR_OF_WALL_INCHES = 8;
 
     private final boolean blueAlliance;
+    private final Field field;
     private final Map<String, Path> paths = new LinkedHashMap<>();
     private final Map<String, Double> seconds = new HashMap<>();
 
-    public PathLibrary(boolean blueAlliance) {
+    public PathLibrary(boolean blueAlliance, Field field) {
         this.blueAlliance = blueAlliance;
+        this.field = field;
 
         // ----- Picking up -----
         // Straight, so the arm can be down. The robot drives these forward.
@@ -49,8 +52,8 @@ public class PathLibrary {
         // ----- Past the HIVE, looking at it -----
         // The two numbers say which part of the curve faces the HIVE (0 = start, 1 = end).
         // The at() points pull the curve toward them, to keep it away from the HIVE.
-        look(GARDEN_END, SHOOT_AUDIENCE, 0.30, 0.75, at(122, 95), at(116, 50));
-        look(GARDEN_END, FLOWER_AUDIENCE_APPROACH, 0.30, 0.60, at(124, 92), at(124, 36));
+        look(GARDEN_END, SHOOT_AUDIENCE, 0.32, 0.75, at(114, 104), at(120, 48));
+        look(GARDEN_END, FLOWER_AUDIENCE_APPROACH, 0.32, 0.60, at(112, 104), at(130, 34));
         look(START, SHOOT_AUDIENCE, 0.30, 0.75, at(122, 112), at(122, 45));
         look(START, FLOWER_AUDIENCE_APPROACH, 0.30, 0.60, at(122, 112), at(130, 32));
         look(SHOOT_FAR, SHOOT_AUDIENCE, 0.20, 0.75, at(118, 95), at(118, 50));
@@ -60,8 +63,8 @@ public class PathLibrary {
         look(FLOWER_AUDIENCE, SHOOT_FAR, 0.35, 0.80, at(97, 31), at(138, 36), at(118, 95));
         look(FLOWER_AUDIENCE, FLOWER_SIDE_APPROACH, 0.35, 0.65, at(97, 31), at(134, 40), at(120, 75));
         look(FLOWER_SIDE, SHOOT_AUDIENCE, 0.35, 0.75, at(112, 93), at(119, 50));
-        look(FLOWER_AUDIENCE, PARTNER_START, 0.40, 0.70, at(97, 31), at(124, 34), at(126, 62));
-        look(SHOOT_AUDIENCE, PARTNER_START, 0.20, 0.65, at(122, 34), at(124, 62));
+        look(FLOWER_AUDIENCE, PARTNER_START, 0.40, 0.66, at(97, 31), at(122, 34), at(118, 74));
+        look(SHOOT_AUDIENCE, PARTNER_START, 0.20, 0.60, at(122, 34), at(116, 74));
         look(PARTNER_END, SHOOT_AUDIENCE, 0.40, 0.80, at(122, 72), at(120, 44));
         look(FLOWER_SIDE, FLOWER_AUDIENCE_APPROACH, 0.35, 0.65, at(112, 93), at(136, 46), at(100, 40));
         look(FLOWER_AUDIENCE, GARDEN_START, 0.35, 0.75, at(97, 31), at(142, 40), at(112, 112));
@@ -70,19 +73,19 @@ public class PathLibrary {
 
         // ----- Not past the HIVE -----
         curve(START, FLOWER_SIDE_APPROACH, at(101, 105));
-        curve(START, PARTNER_START, at(104, 112), at(122, 90));
+        curve(START, PARTNER_START, at(104, 112), at(116, 82));
         curve(GARDEN_END, SHOOT_FAR, at(127, 122));
         curve(GARDEN_END, FLOWER_SIDE_APPROACH);
-        curve(GARDEN_END, PARTNER_START, at(114, 108), at(124, 88));
+        curve(GARDEN_END, PARTNER_START, at(112, 108), at(114, 82));
         curve(FLOWER_SIDE, SHOOT_FAR, at(112, 93));
-        curve(FLOWER_SIDE, PARTNER_START, at(112, 93), at(122, 80));
-        curve(PARTNER_END, SHOOT_FAR);
+        curve(FLOWER_SIDE, PARTNER_START, at(112, 93), at(116, 78));
+        curve(PARTNER_END, SHOOT_FAR, at(118, 78));
         curve(PARTNER_END, FLOWER_SIDE_APPROACH, at(122, 72), at(110, 88));
         curve(SHOOT_FAR, GARDEN_START, at(100, 126));
         curve(FLOWER_SIDE, GARDEN_START, at(112, 93), at(101, 112));
         curve(PARTNER_END, GARDEN_START, at(116, 90), at(101, 112));
         curve(SHOOT_FAR, FLOWER_SIDE_APPROACH);
-        curve(SHOOT_FAR, PARTNER_START, at(120, 86));
+        curve(SHOOT_FAR, PARTNER_START, at(112, 80));
         curve(SHOOT_AUDIENCE, FLOWER_AUDIENCE_APPROACH);
 
         // ----- Parking, from anywhere we stop -----
@@ -148,7 +151,7 @@ public class PathLibrary {
         double heading = Math.toRadians(blueHeadingDegrees);
         return blueAlliance
                 ? new Pose(blueX, blueY, heading)
-                : new Pose(144 - blueX, 144 - blueY, heading + Math.PI);
+                : new Pose(field.turn(blueX), field.turn(blueY), heading + Math.PI);
     }
 
     private Pose at(double blueX, double blueY) {
@@ -159,8 +162,12 @@ public class PathLibrary {
     private void curve(Place from, Place to, Pose... controls) {
         Pose start = pose(leavingFrom(from));
         Path path = points(start, to, controls);
-        double turnFrom = isAtFarWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
-        double turnUntil = isAtFarWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
+        if (from.blueHeadingDegrees == to.blueHeadingDegrees) {
+            save(from, to, path.constant(start));
+            return;
+        }
+        double turnFrom = isBesideWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
+        double turnUntil = isBesideWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
 
         save(from, to, turnBetween(path, turnFrom, turnUntil, start.heading(), pose(to).heading(),
                 Interpolator.linear(start, pose(to))));
@@ -170,10 +177,10 @@ public class PathLibrary {
     private void look(Place from, Place to, double lookFrom, double lookUntil, Pose... controls) {
         Pose start = pose(leavingFrom(from));
         Path path = points(start, to, controls);
-        Pose hive = at(AutoConstants.HIVE_X_INCHES, AutoConstants.HIVE_Y_INCHES);
+        Pose hive = at(field.blueHiveX, field.blueHiveY);
 
-        double turnFrom = isAtFarWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
-        double turnUntil = isAtFarWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
+        double turnFrom = isBesideWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
+        double turnUntil = isBesideWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
 
         PiecewiseInterpolator heading = Interpolator.piecewise();
         if (turnFrom > 0) heading.until(turnFrom, Interpolator.constant(start));
@@ -195,9 +202,10 @@ public class PathLibrary {
         return path.heading(heading);
     }
 
-    /** Our side may be touching the far wall here, so turning right away would scrape it. */
-    private static boolean isAtFarWall(Place place) {
-        return place == START || place == GARDEN_START || place == GARDEN_END;
+    /** We're right next to a wall here, so turning would scrape it. */
+    private static boolean isBesideWall(Place place) {
+        return place == START || place == GARDEN_START || place == GARDEN_END
+                || place == PARTNER_START || place == PARTNER_END;
     }
 
     private Path points(Pose start, Place to, Pose... controls) {

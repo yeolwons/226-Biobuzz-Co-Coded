@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.plan;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 
@@ -15,6 +16,7 @@ import java.util.Map;
  */
 public class WorldState {
     public final boolean blueAlliance;
+    private final Field field = Field.OURS;
 
     private double elapsedSeconds = 0;
     private double x;
@@ -61,7 +63,7 @@ public class WorldState {
 
     /** Position in blue view: for red, turned 180 degrees so it matches the blue spots. */
     public void setBlueViewPosition(double blueX, double blueY) {
-        setPosition(blueAlliance ? blueX : 144 - blueX, blueAlliance ? blueY : 144 - blueY);
+        setPosition(blueAlliance ? blueX : field.turn(blueX), blueAlliance ? blueY : field.turn(blueY));
     }
 
     /** Call after every pickup, even if we got 0. If the source ran out, also call sourceIsEmpty(). */
@@ -176,11 +178,11 @@ public class WorldState {
     }
 
     public double getBlueViewX() {
-        return blueAlliance ? x : 144 - x;
+        return blueAlliance ? x : field.turn(x);
     }
 
     public double getBlueViewY() {
-        return blueAlliance ? y : 144 - y;
+        return blueAlliance ? y : field.turn(y);
     }
 
     public int getPollenHeld() {

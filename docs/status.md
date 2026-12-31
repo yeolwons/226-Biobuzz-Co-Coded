@@ -9,7 +9,7 @@ Written before any Phase 3.5 change. **Nothing on this branch has run on the rob
 | 0.5 | 5 bug fixes, Path 5 moved away from the HIVE, CAD sizes in `Constants` | Yes, `ThreeTipAuto` and TeleOp |
 | 1 | HIVE tip tracker and the "HIVE Test" OpMode | No |
 | 2 | Planner and match simulator | No |
-| 3 | 45 paths with collision checks, red and blue | No |
+| 3 | 44 paths with collision checks, red and blue | No |
 
 ## What was tested, and how
 

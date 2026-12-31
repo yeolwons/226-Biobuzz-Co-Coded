@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.path.PathLibrary;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Camera;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Result;
@@ -27,7 +28,7 @@ import java.util.Random;
  */
 public class MatchSimulatorTest {
     private static final int RANDOM_MATCHES = 1000;
-    private static final PathLibrary PATHS = new PathLibrary(true);
+    private static final PathLibrary PATHS = new PathLibrary(true, Field.OURS);
 
     /** Change this to change a setup in one line. */
     private interface Change {

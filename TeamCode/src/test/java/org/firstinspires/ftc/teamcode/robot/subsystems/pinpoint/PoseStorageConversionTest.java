@@ -4,11 +4,14 @@ import static org.junit.Assert.assertEquals;
 
 import com.pedropathing.math.Pose;
 
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.junit.Test;
 
 /** Checks the Pedro (corner origin) to Pinpoint/TeleOp (center origin) conversion used after auto. */
 public class PoseStorageConversionTest {
     private static final double TOLERANCE = 0.001;
+    private static final double SIZE = Field.OURS.sizeInches;
+    private static final double HALF = SIZE / 2;
 
     private void check(double pedroX, double pedroY, double pedroHeadingDegrees,
                        double expectedX, double expectedY, double expectedHeadingDegrees) {
@@ -22,28 +25,28 @@ public class PoseStorageConversionTest {
 
     @Test
     public void allFourCorners() {
-        check(0, 0, 0, 72, 72, 180);
-        check(144, 0, 0, -72, 72, 180);
-        check(0, 144, 0, 72, -72, 180);
-        check(144, 144, 0, -72, -72, 180);
+        check(0, 0, 0, HALF, HALF, 180);
+        check(SIZE, 0, 0, -HALF, HALF, 180);
+        check(0, SIZE, 0, HALF, -HALF, 180);
+        check(SIZE, SIZE, 0, -HALF, -HALF, 180);
     }
 
     @Test
     public void fieldCenter() {
-        check(72, 72, 0, 0, 0, 180);
+        check(HALF, HALF, 0, 0, 0, 180);
     }
 
     @Test
     public void headings() {
-        check(72, 72, 90, 0, 0, -90);
-        check(72, 72, 180, 0, 0, 0);
-        check(72, 72, 270, 0, 0, 90);
-        check(72, 72, -90, 0, 0, 90);
-        check(72, 72, 360, 0, 0, 180);
+        check(HALF, HALF, 90, 0, 0, -90);
+        check(HALF, HALF, 180, 0, 0, 0);
+        check(HALF, HALF, 270, 0, 0, 90);
+        check(HALF, HALF, -90, 0, 0, 90);
+        check(HALF, HALF, 360, 0, 0, 180);
     }
 
     @Test
     public void threeTipAutoParkPose() {
-        check(131.5, 46, 270, -59.5, 26, 90);
+        check(131.5, 46, 270, HALF - 131.5, HALF - 46, 90);
     }
 }

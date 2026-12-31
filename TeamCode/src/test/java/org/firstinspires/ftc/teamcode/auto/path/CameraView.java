@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.path;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
-import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 
@@ -31,16 +31,16 @@ class CameraView {
     private static final double FRAMES_PER_SECOND = 20;
 
     /** Tags we can see on the CELL where we see the most. */
-    static int tagsSeen(Pose robot, HiveCell raised) {
-        return Math.max(tagsSeen(robot, HiveCell.FAR, raised == HiveCell.FAR),
-                tagsSeen(robot, HiveCell.AUDIENCE, raised == HiveCell.AUDIENCE));
+    static int tagsSeen(Pose robot, HiveCell raised, Field field) {
+        return Math.max(tagsSeen(robot, HiveCell.FAR, raised == HiveCell.FAR, field),
+                tagsSeen(robot, HiveCell.AUDIENCE, raised == HiveCell.AUDIENCE, field));
     }
 
-    private static int tagsSeen(Pose robot, HiveCell cell, boolean up) {
+    private static int tagsSeen(Pose robot, HiveCell cell, boolean up, Field field) {
         double sin = Math.sin(HIVE_TILT) * (up ? 1 : -1);
         double cos = Math.cos(HIVE_TILT);
         double side = cell == HiveCell.FAR ? 1 : -1;
-        double tagY = AutoConstants.HIVE_Y_INCHES + side * (TAGS_FROM_PIVOT * cos + TAGS_BELOW_PIVOT * sin);
+        double tagY = field.blueHiveY + side * (TAGS_FROM_PIVOT * cos + TAGS_BELOW_PIVOT * sin);
         double tagZ = PIVOT_HEIGHT + TAGS_FROM_PIVOT * sin - TAGS_BELOW_PIVOT * cos;
 
         double camX = robot.x() + Constants.LIMELIGHT_FORWARD_INCHES * Math.cos(robot.heading());
@@ -49,7 +49,7 @@ class CameraView {
 
         int seen = 0;
         for (double offset : TAG_X) {
-            double dx = AutoConstants.HIVE_X_INCHES + offset - camX;
+            double dx = field.blueHiveX + offset - camX;
             double dy = tagY - camY;
             double dz = tagZ - Constants.LIMELIGHT_HEIGHT_INCHES;
 
@@ -74,17 +74,16 @@ class CameraView {
         return seen;
     }
 
-    /** Most camera frames in a row, along this path, that show 2 or more of our tags. */
-    static int framesInARow(Path path, boolean blueAlliance, HiveCell raised, double shiftY) {
+    /** Most camera frames in a row, along this blue path, that show 2 or more of our tags. */
+    static int framesInARow(Path path, HiveCell raised, Field field) {
         double[] seconds = PathTimer.secondsAlong(path);
         int best = 0;
         int run = 0;
         int step = 0;
         for (double time = 0; time <= seconds[seconds.length - 1]; time += 1 / FRAMES_PER_SECOND) {
             while (step < seconds.length - 1 && seconds[step] < time) step++;
-            Pose pose = CollisionChecker.blueView(path.get((double) step / (seconds.length - 1)), blueAlliance);
-            pose = pose.withY(pose.y() + shiftY);
-            run = tagsSeen(pose, raised) >= 2 ? run + 1 : 0;
+            Pose pose = path.get((double) step / (seconds.length - 1));
+            run = tagsSeen(pose, raised, field) >= 2 ? run + 1 : 0;
             best = Math.max(best, run);
         }
         return best;

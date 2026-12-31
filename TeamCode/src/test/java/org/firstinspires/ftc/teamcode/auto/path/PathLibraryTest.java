@@ -10,6 +10,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
 import org.firstinspires.ftc.teamcode.auto.plan.Source;
@@ -26,13 +27,12 @@ import java.util.Map;
  * Drives the robot's outline along every path and checks it against the walls, the HIVE base, the
  * FLOWERS and the other alliance's side. report() writes TeamCode/build/reports/auto-paths.txt.
  *
- * Every check is done twice: at the positions in the code, and 2.82 in closer to the far wall. At
- * the coded start (y = 135) the robot is 2.82 in from the wall, but rule G304 makes it touch. If you
- * place it touching, the real robot is shifted by that much all auto.
+ * Every check is done for a 141.5 in field and a 144 in one, until we measure ours. The points
+ * stay the same; the walls, HIVE and FLOWERS move.
  */
 public class PathLibraryTest {
     private static final double CLEARANCE_INCHES = 2;
-    private static final double[] SHIFTS_Y = {0, 2.82};
+    private static final Field[] FIELDS = {new Field(141.5), new Field(144)};
     /** HiveTracker needs 5. Twice that leaves room for blurry frames. */
     private static final int FRAMES_NEEDED = 2 * AutoConstants.HIVE_FRAMES_TO_CONFIRM;
 
@@ -57,29 +57,34 @@ public class PathLibraryTest {
             PathLibrary.name(Place.SHOOT_AUDIENCE, Place.GARDEN_START),
     };
 
-    private final PathLibrary blue = new PathLibrary(true);
-    private final PathLibrary red = new PathLibrary(false);
+    private final PathLibrary blue = new PathLibrary(true, Field.OURS);
+    private final PathLibrary red = new PathLibrary(false, Field.OURS);
 
     /** Driving into a FLOWER the arm is down all the way. Leaving, it is down while we back out. */
     private static CollisionChecker.Contact contactFor(String name) {
+        // Our side may touch the far wall at the start and along the GARDEN, and the blue wall along
+        // the partner's balls. The checker only allows that while we're parallel to the wall.
+        boolean besideWall = name.startsWith("START") || name.contains("GARDEN") || name.contains("PARTNER");
+
         if (name.contains("_APPROACH -> ")) return new CollisionChecker.Contact(999, 999, false);
         // Backing out is 9 in at the audience FLOWER and 7 in at the side one. Then it lifts until 16 in.
-        if (name.startsWith("FLOWER_AUDIENCE")) return new CollisionChecker.Contact(16, 8.9, name.contains("GARDEN"));
-        if (name.startsWith("FLOWER_SIDE")) return new CollisionChecker.Contact(16, 6.9, name.contains("GARDEN"));
-        // Touching the far wall is on purpose at the start and along the GARDEN.
-        return new CollisionChecker.Contact(0, 0, name.startsWith("START") || name.contains("GARDEN"));
+        if (name.startsWith("FLOWER_AUDIENCE")) return new CollisionChecker.Contact(16, 8.9, besideWall);
+        if (name.startsWith("FLOWER_SIDE")) return new CollisionChecker.Contact(16, 7.2, besideWall);
+        return new CollisionChecker.Contact(0, 0, besideWall);
     }
 
-    private void checkAll(PathLibrary library, boolean blueAlliance) {
-        StringBuilder problems = new StringBuilder();
+    private static CollisionChecker.Closest[] check(String name, Path path, boolean blueAlliance, Field field) {
+        return CollisionChecker.check(path, blueAlliance, field, contactFor(name), CollisionChecker.HiveRule.KEEP_OUT);
+    }
 
-        for (Map.Entry<String, Path> entry : library.all().entrySet()) {
-            for (double shift : SHIFTS_Y) {
-                for (CollisionChecker.Closest closest : CollisionChecker.check(
-                        entry.getValue(), blueAlliance, contactFor(entry.getKey()), shift)) {
+    private static void checkAll(boolean blueAlliance) {
+        StringBuilder problems = new StringBuilder();
+        for (Field field : FIELDS) {
+            for (Map.Entry<String, Path> entry : new PathLibrary(blueAlliance, field).all().entrySet()) {
+                for (CollisionChecker.Closest closest : check(entry.getKey(), entry.getValue(), blueAlliance, field)) {
                     if (closest.inches < CLEARANCE_INCHES) {
-                        problems.append(String.format(Locale.US, "%n%s, shifted %.1f: %s",
-                                entry.getKey(), shift, closest));
+                        problems.append(String.format(Locale.US, "%n%s, %.1f in field: %s",
+                                entry.getKey(), field.sizeInches, closest));
                     }
                 }
             }
@@ -89,12 +94,12 @@ public class PathLibraryTest {
 
     @Test
     public void bluePathsHitNothing() {
-        checkAll(blue, true);
+        checkAll(true);
     }
 
     @Test
     public void redPathsHitNothing() {
-        checkAll(red, false);
+        checkAll(false);
     }
 
     @Test
@@ -103,15 +108,18 @@ public class PathLibraryTest {
         Pose far = blue.pose(Place.SHOOT_FAR);
 
         Path throughHive = Paths.line(far, blue.pose(Place.FLOWER_AUDIENCE)).constant(far);
-        assertTrue(CollisionChecker.check(throughHive, true, noArm, 0)[CollisionChecker.Obstacle.HIVE.ordinal()].inches < 0);
+        assertTrue(CollisionChecker.check(throughHive, true, Field.OURS, noArm,
+                CollisionChecker.HiveRule.KEEP_OUT)[CollisionChecker.Obstacle.HIVE.ordinal()].inches < 0);
 
         Pose outside = new Pose(140, 121, 0);
         Path intoWall = Paths.line(far, outside).constant(outside);
-        assertTrue(CollisionChecker.check(intoWall, true, noArm, 0)[CollisionChecker.Obstacle.WALL.ordinal()].inches < 0);
+        assertTrue(CollisionChecker.check(intoWall, true, Field.OURS, noArm,
+                CollisionChecker.HiveRule.KEEP_OUT)[CollisionChecker.Obstacle.WALL.ordinal()].inches < 0);
 
         Pose redSide = new Pose(60, 121, 0);
         Path crossing = Paths.line(far, redSide).constant(redSide);
-        assertTrue(CollisionChecker.check(crossing, true, noArm, 0)[CollisionChecker.Obstacle.OPPONENT_SIDE.ordinal()].inches < 0);
+        assertTrue(CollisionChecker.check(crossing, true, Field.OURS, noArm,
+                CollisionChecker.HiveRule.KEEP_OUT)[CollisionChecker.Obstacle.OPPONENT_SIDE.ordinal()].inches < 0);
     }
 
     @Test
@@ -134,7 +142,7 @@ public class PathLibraryTest {
             Path redPath = red.all().get(entry.getKey());
             for (int i = 0; i <= 20; i++) {
                 samePose(entry.getKey(), entry.getValue().get(i / 20.0),
-                        CollisionChecker.blueView(redPath.get(i / 20.0), false));
+                        CollisionChecker.blueView(redPath.get(i / 20.0), false, Field.OURS));
             }
         }
     }
@@ -174,9 +182,9 @@ public class PathLibraryTest {
     @Test
     public void theCameraGetsALongLookOnTheWayPast() {
         for (String name : PATHS_THAT_LOOK) {
-            for (double shift : SHIFTS_Y) {
+            for (Field field : FIELDS) {
                 for (HiveCell raised : HiveCell.values()) {
-                    int frames = CameraView.framesInARow(blue.all().get(name), true, raised, shift);
+                    int frames = CameraView.framesInARow(new PathLibrary(true, field).all().get(name), raised, field);
                     assertTrue(name + " with " + raised + " up: only " + frames + " frames", frames >= FRAMES_NEEDED);
                 }
             }
@@ -185,8 +193,8 @@ public class PathLibraryTest {
 
     @Test
     public void theCameraSeesTheCellWeShootAt() {
-        assertEquals(4, CameraView.tagsSeen(blue.pose(Place.SHOOT_FAR), HiveCell.FAR));
-        assertEquals(4, CameraView.tagsSeen(blue.pose(Place.SHOOT_AUDIENCE), HiveCell.AUDIENCE));
+        assertEquals(4, CameraView.tagsSeen(blue.pose(Place.SHOOT_FAR), HiveCell.FAR, Field.OURS));
+        assertEquals(4, CameraView.tagsSeen(blue.pose(Place.SHOOT_AUDIENCE), HiveCell.AUDIENCE, Field.OURS));
     }
 
     @Test
@@ -223,19 +231,19 @@ public class PathLibraryTest {
         file.getParentFile().mkdirs();
 
         try (PrintWriter out = new PrintWriter(file)) {
-            out.println("Closest distance in inches, the smaller of: as coded, and 2.82 in closer to the far wall.");
+            out.println("Closest distance in inches, the smaller of a 141.5 in field and a 144 in one.");
             out.println("Looks are camera frames in a row with 2+ tags: far CELL up / audience CELL up. Times are ESTIMATES.\n");
             out.printf("%-46s %6s %6s %6s %6s %6s  %s%n", "path", "sec", "wall", "HIVE", "FLOWER", "side", "look");
             for (Map.Entry<String, Path> entry : blue.all().entrySet()) {
                 double[] least = {999, 999, 999, 999};
                 int far = 999;
                 int audience = 999;
-                for (double shift : SHIFTS_Y) {
-                    CollisionChecker.Closest[] closest = CollisionChecker.check(
-                            entry.getValue(), true, contactFor(entry.getKey()), shift);
+                for (Field field : FIELDS) {
+                    Path path = new PathLibrary(true, field).all().get(entry.getKey());
+                    CollisionChecker.Closest[] closest = check(entry.getKey(), path, true, field);
                     for (int i = 0; i < 4; i++) least[i] = Math.min(least[i], closest[i].inches);
-                    far = Math.min(far, CameraView.framesInARow(entry.getValue(), true, HiveCell.FAR, shift));
-                    audience = Math.min(audience, CameraView.framesInARow(entry.getValue(), true, HiveCell.AUDIENCE, shift));
+                    far = Math.min(far, CameraView.framesInARow(path, HiveCell.FAR, field));
+                    audience = Math.min(audience, CameraView.framesInARow(path, HiveCell.AUDIENCE, field));
                 }
                 out.printf(Locale.US, "%-46s %6.2f", entry.getKey(), PathTimer.seconds(entry.getValue()));
                 for (double inches : least) { // "touch" means it touches on purpose the whole way

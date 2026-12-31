@@ -66,10 +66,12 @@ public class AutoConstants {
     public static final double NECTAR_LOAD = 5.0 / 3.0;
     public static final int STARTING_NECTAR = 3;
 
-    // ----- Field (official drawings, blue side) -----
-    // Middle of our HIVE. The front camera looks here while we drive past.
-    public static final double HIVE_X_INCHES = 84.75; // the two HIVES are 25.5 in apart
-    public static final double HIVE_Y_INCHES = 72;
+    // ----- Field -----
+    // Inside of one wall to the inside of the opposite wall.
+    // TODO: MEASURE OUR FIELD AND PUT THE NUMBER HERE.
+    // 141.5 is what our path tool draws. The manual says "approximately 144", but AndyMark lists the
+    // official walls as 143.3 in on the OUTSIDE, so the inside can't be 144.
+    public static final double FIELD_SIZE_INCHES = 141.5;
 
     // ----- Planner -----
     // First choice first.

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.path;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
 
@@ -12,14 +13,14 @@ public class Looks {
             new boolean[Place.values().length][Place.values().length][HiveCell.values().length];
 
     static {
-        PathLibrary paths = new PathLibrary(true);
+        PathLibrary paths = new PathLibrary(true, Field.OURS);
         for (Place from : Place.values()) {
             for (Place to : Place.values()) {
                 Path path = paths.get(from, to.approach() == null ? to : to.approach());
                 if (path == null) continue;
                 for (HiveCell raised : HiveCell.values()) {
                     SEES[from.ordinal()][to.ordinal()][raised.ordinal()] =
-                            CameraView.framesInARow(path, true, raised, 0) >= 2 * AutoConstants.HIVE_FRAMES_TO_CONFIRM;
+                            CameraView.framesInARow(path, raised, Field.OURS) >= 2 * AutoConstants.HIVE_FRAMES_TO_CONFIRM;
                 }
             }
         }
