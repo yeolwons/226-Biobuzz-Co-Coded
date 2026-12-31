@@ -1,0 +1,134 @@
+package org.firstinspires.ftc.teamcode.auto.plan;
+
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
+
+/**
+ * Picks the next task. It is a list of rules, checked from top to bottom. The first one that
+ * fits wins. Ask again whenever a task finishes.
+ */
+public class Planner {
+    private final PlannerSettings settings;
+    private final TravelTimes times;
+
+    public Planner(PlannerSettings settings, TravelTimes times) {
+        this.settings = settings;
+        this.times = times;
+    }
+
+    public Decision decide(WorldState world) {
+        // 1. Leave in time to park.
+        if (mustPark(world)) {
+            return Decision.park("only just enough time left to park");
+        }
+
+        int held = world.getPollenHeld();
+        int needed = world.getBallsToTip();
+
+        // 2. Enough balls are in, so see whether it tipped before using the ones we saved.
+        if (world.isWaitingForTip() && held > 0 && isAtShootingSpot(world)) {
+            return Decision.waitHere("shot enough, checking for a tip");
+        }
+
+        // 3. We have all the tips we want.
+        if (world.getTips() >= settings.targetTips) {
+            return Decision.park("got " + world.getTips() + " tips");
+        }
+
+        // 4. Shoot when we can finish the tip, or when we're full.
+        boolean canFinishTip = needed > 0 && held >= needed;
+        boolean full = held >= settings.shootWhenHolding;
+        if (canFinishTip || full) {
+            if (world.getHiveState() == HiveState.SWINGING && isAtShootingSpot(world)) {
+                return Decision.waitHere("HIVE is moving");
+            }
+            Decision shoot = shootIfItFits(world, canFinishTip ? "can finish the tip" : "holding " + held);
+            if (shoot != null) return shoot;
+        }
+
+        // 5. Get more, if there is time to come back and shoot them.
+        if (!full) {
+            for (Source source : settings.sourceOrder) {
+                if (world.getRemaining(source) > 0 && collectFits(world, source)) {
+                    return Decision.collect(source, "need " + needed + " to tip, holding " + held);
+                }
+            }
+        }
+
+        // 6. Nothing else fits, so use what we have. It still fills the CELL for TELEOP.
+        if (held > 0) {
+            Decision shoot = shootIfItFits(world, "no time to collect more");
+            if (shoot != null) return shoot;
+        }
+
+        return Decision.park("nothing else fits in " + Math.round(world.getTimeLeftSeconds()) + " s");
+    }
+
+    /** Check this every loop, even in the middle of a task. */
+    public boolean mustPark(WorldState world) {
+        return world.getTimeLeftSeconds() <= secondsFromHere(world, Place.PARK) + AutoConstants.PARK_MARGIN_SECONDS;
+    }
+
+    private Decision shootIfItFits(WorldState world, String reason) {
+        Place spot = nearestShootingSpot(world, world.getBlueViewX(), world.getBlueViewY());
+        int balls = ballsToShoot(world, world.getPollenHeld());
+
+        double seconds = secondsFromHere(world, spot)
+                + times.shootSeconds(balls)
+                + times.driveSeconds(spot, Place.PARK)
+                + AutoConstants.PARK_MARGIN_SECONDS;
+
+        return seconds <= world.getTimeLeftSeconds() ? Decision.shoot(spot, balls, reason) : null;
+    }
+
+    private boolean collectFits(WorldState world, Source source) {
+        Place spot = nearestShootingSpot(world, source.to.blueX, source.to.blueY);
+        int heldAfter = Math.min(AutoConstants.MAX_BALLS_HELD,
+                world.getPollenHeld() + world.getRemaining(source));
+
+        double seconds = secondsFromHere(world, source.from)
+                + times.pickupSeconds(source)
+                + times.driveSeconds(source.to, spot)
+                + times.shootSeconds(ballsToShoot(world, heldAfter))
+                + times.driveSeconds(spot, Place.PARK)
+                + AutoConstants.PARK_MARGIN_SECONDS;
+
+        return seconds <= world.getTimeLeftSeconds();
+    }
+
+    private int ballsToShoot(WorldState world, int held) {
+        int needed = world.getBallsToTip();
+        return settings.saveExtraBalls && needed > 0 ? Math.min(held, needed) : held;
+    }
+
+    private Place nearestShootingSpot(WorldState world, double blueX, double blueY) {
+        HiveCell target = world.getBlueViewRaisedCell();
+        if (world.isWaitingForTip()) {
+            target = target.opposite(); // it is about to tip
+        }
+
+        Place best = null;
+        double bestSeconds = Double.POSITIVE_INFINITY;
+        for (Place spot : Place.shootingSpotsFor(target)) {
+            double seconds = times.driveSeconds(blueX, blueY, spot.blueX, spot.blueY);
+            if (seconds < bestSeconds) {
+                best = spot;
+                bestSeconds = seconds;
+            }
+        }
+        return best;
+    }
+
+    private boolean isAtShootingSpot(WorldState world) {
+        for (Place spot : Place.shootingSpotsFor(world.getBlueViewRaisedCell())) {
+            double inches = Math.hypot(world.getBlueViewX() - spot.blueX, world.getBlueViewY() - spot.blueY);
+            if (inches < AutoConstants.AT_PLACE_INCHES) return true;
+        }
+        return false;
+    }
+
+    private double secondsFromHere(WorldState world, Place place) {
+        return times.driveSeconds(world.getBlueViewX(), world.getBlueViewY(), place.blueX, place.blueY);
+    }
+}

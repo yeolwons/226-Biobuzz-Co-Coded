@@ -1,0 +1,109 @@
+package org.firstinspires.ftc.teamcode.auto.plan;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
+import org.junit.Test;
+
+/** One test for each rule in Planner.decide(). */
+public class PlannerTest {
+    private final PlannerSettings settings = new PlannerSettings();
+    private WorldState world = new WorldState(true, settings);
+
+    private Decision decide() {
+        return new Planner(settings, new TravelTimes()).decide(world);
+    }
+
+    private void at(Place place) {
+        world.setBlueViewPosition(place.blueX, place.blueY);
+    }
+
+    private void shoot(int balls) {
+        for (int i = 0; i < balls; i++) world.shotFired();
+    }
+
+    @Test
+    public void rule1ParksInTime() {
+        world.update(28, HiveState.UNKNOWN);
+        assertEquals(Decision.Task.PARK, decide().task);
+        at(Place.PARK);
+        world.update(28, HiveState.UNKNOWN);
+        assertTrue("already there, so there is no hurry", !new Planner(settings, new TravelTimes()).mustPark(world));
+    }
+
+    @Test
+    public void rule2ChecksForATipBeforeUsingSavedBalls() {
+        shoot(3);
+        assertEquals(Decision.Task.WAIT, decide().task);
+    }
+
+    @Test
+    public void rule3ParksAtTheTargetTips() {
+        settings.targetTips = 1;
+        world.update(4, HiveState.AUDIENCE_UP);
+        assertEquals(Decision.Task.PARK, decide().task);
+    }
+
+    @Test
+    public void rule4ShootsWhenItCanFinishTheTip() {
+        Decision decision = decide();
+        assertEquals(Decision.Task.SHOOT, decision.task);
+        assertEquals(Place.START, decision.place);
+        assertEquals("the 4th ball covers one miss", 4, decision.ballsToShoot);
+
+        settings.saveExtraBalls = true;
+        assertEquals(3, decide().ballsToShoot);
+    }
+
+    @Test
+    public void rule4HoldsFireWhileTheHiveMoves() {
+        world.update(2, HiveState.SWINGING);
+        assertEquals(Decision.Task.WAIT, decide().task);
+    }
+
+    @Test
+    public void rule4AimsAtTheRaisedCell() {
+        world.update(4, HiveState.AUDIENCE_UP);
+        at(Place.GARDEN_END);
+        assertEquals(Place.SHOOT_AUDIENCE, decide().place);
+        at(Place.FLOWER_AUDIENCE);
+        assertEquals("no need to drive", Place.FLOWER_AUDIENCE, decide().place);
+    }
+
+    @Test
+    public void rule5CollectsInOrder() {
+        shoot(4);
+        assertEquals(Source.GARDEN, decide().source);
+        world.sourceIsEmpty(Source.GARDEN);
+        assertEquals(Source.FLOWER_AUDIENCE, decide().source);
+
+        settings.sourceOrder = new Source[]{Source.PARTNER, Source.FLOWER_SIDE};
+        assertEquals(Source.PARTNER, decide().source);
+    }
+
+    @Test
+    public void rule5IgnoresPartnerBallsThatWontBeThere() {
+        settings.partnerMode = PartnerMode.NOTHING;
+        settings.sourceOrder = new Source[]{Source.PARTNER, Source.GARDEN};
+        world = new WorldState(true, settings);
+        shoot(4);
+        assertEquals(Source.GARDEN, decide().source);
+    }
+
+    @Test
+    public void rule6UsesWhatWeHaveWhenTimeIsShort() {
+        world.update(4, HiveState.AUDIENCE_UP);
+        shoot(2);
+        at(Place.SHOOT_AUDIENCE);
+        world.update(24.5, HiveState.AUDIENCE_UP);
+        Decision decision = decide();
+        assertEquals(Decision.Task.SHOOT, decision.task);
+        assertEquals(2, decision.ballsToShoot);
+    }
+
+    @Test
+    public void everyDecisionSaysWhy() {
+        assertTrue(decide().toString().length() > 10);
+    }
+}

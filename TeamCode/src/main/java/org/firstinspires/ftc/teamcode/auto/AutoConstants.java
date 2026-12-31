@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import org.firstinspires.ftc.teamcode.auto.plan.Source;
+
 /** Every number you may need to tune for auto. Units are in the names. */
 public class AutoConstants {
     // Ready to shoot: both must be true at the same moment.
@@ -47,4 +49,44 @@ public class AutoConstants {
     // Ignore frames older than this, and go to UNKNOWN after this long without seeing our tags.
     public static final double HIVE_MAX_FRAME_AGE_SECONDS = 0.25;
     public static final double HIVE_LOST_SECONDS = 0.3;
+
+    // ----- Game rules (Competition Manual) -----
+    public static final double AUTO_SECONDS = 30;
+    public static final int MAX_BALLS_HELD = 4; // G407
+
+    // How full a CELL must be to tip, counted in POLLEN. From the official field calibration:
+    // 8 POLLEN tip and 7 don't, 3 NECTAR + 3 POLLEN tip and 3 NECTAR + 2 POLLEN don't.
+    // Real fields will vary.
+    public static final double TIP_LOAD = 8;
+    public static final double NECTAR_LOAD = 5.0 / 3.0;
+    public static final int STARTING_NECTAR = 3;
+
+    // ----- Planner -----
+    // First choice first.
+    public static final Source[] PLAN_SOURCE_ORDER = {
+            Source.GARDEN, Source.FLOWER_AUDIENCE, Source.FLOWER_SIDE, Source.PARTNER
+    };
+    // Go and shoot once we hold this many. 3 did better than 4 in the simulator, because going
+    // back for one more ball costs more time than it is worth.
+    public static final int PLAN_SHOOT_WHEN_HOLDING = 3;
+    public static final double PARK_MARGIN_SECONDS = 1.0;
+    public static final double AT_PLACE_INCHES = 4.0;
+
+    // TODO: these three depend on how long a real tip takes. Time it with HIVE Test.
+    // Camera sees the HIVE hasn't tipped this long after the last ball: at least one missed.
+    public static final double MISS_AFTER_SECONDS = 1.2;
+    // Camera can't see: assume it tipped this long after we've shot enough.
+    public static final double TIP_AFTER_LAST_SHOT_SECONDS = 1.5;
+    // Camera saw it swinging, then lost the tags for this long: it tipped.
+    public static final double TIP_AFTER_SWING_LOST_SECONDS = 0.5;
+
+    // ----- Time ESTIMATES for the planner and simulator -----
+    // TODO: replace every one of these with times measured on the robot.
+    public static final double EST_DRIVE_INCHES_PER_SECOND = 60;
+    public static final double EST_DRIVE_INCHES_PER_SECOND_SQUARED = 60;
+    public static final double EST_PATH_DETOUR = 1.1; // real paths are longer than straight lines
+    public static final double EST_FLOWER_PICKUP_SECONDS = 2.0; // the wait ThreeTipAuto uses today
+    public static final double EST_READY_TO_SHOOT_SECONDS = 0.5; // settle and aim
+    public static final double EST_FIRST_SPIN_UP_SECONDS = 1.5; // extra before the first shot
+    public static final double EST_SECONDS_PER_BALL = 0.375; // 4 balls in the 1.5 s used today
 }

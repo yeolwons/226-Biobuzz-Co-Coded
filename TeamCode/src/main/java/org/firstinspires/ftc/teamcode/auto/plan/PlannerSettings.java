@@ -1,0 +1,19 @@
+package org.firstinspires.ftc.teamcode.auto.plan;
+
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+
+/** The choices we make before the match. */
+public class PlannerSettings {
+    /** Go and park once we have this many tips. */
+    public int targetTips = 3;
+    public PartnerMode partnerMode = PartnerMode.DROPS;
+    /** First choice first. Change the default order in AutoConstants. */
+    public Source[] sourceOrder = AutoConstants.PLAN_SOURCE_ORDER;
+    /** Go and shoot once we hold this many, even if it won't finish the tip. */
+    public int shootWhenHolding = AutoConstants.PLAN_SHOOT_WHEN_HOLDING;
+    /**
+     * True: after the balls we need, keep the rest for the next CELL. Needs a way to count shots.
+     * False: always shoot everything we hold.
+     */
+    public boolean saveExtraBalls = false;
+}

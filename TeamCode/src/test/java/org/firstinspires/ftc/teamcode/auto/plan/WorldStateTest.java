@@ -1,0 +1,119 @@
+package org.firstinspires.ftc.teamcode.auto.plan;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
+import org.junit.Test;
+
+public class WorldStateTest {
+    private final WorldState world = new WorldState(true, new PlannerSettings());
+
+    private void shoot(int balls) {
+        for (int i = 0; i < balls; i++) world.shotFired();
+    }
+
+    @Test
+    public void startsLikeTheOfficialSetup() {
+        assertEquals(4, world.getPollenHeld());
+        assertEquals("3 NECTAR + 3 POLLEN tips", 3, world.getBallsToTip());
+        assertEquals(HiveCell.FAR, world.getRaisedCell());
+        assertEquals(HiveCell.AUDIENCE, new WorldState(false, new PlannerSettings()).getRaisedCell());
+    }
+
+    @Test
+    public void aTipSeenByTheCameraEmptiesTheCell() {
+        shoot(3);
+        assertTrue(world.isWaitingForTip());
+        world.update(3, HiveState.SWINGING);
+        world.update(4, HiveState.AUDIENCE_UP);
+        assertEquals(1, world.getTips());
+        assertFalse(world.isLastTipAssumed());
+        assertEquals("an empty CELL needs 8", 8, world.getBallsToTip());
+    }
+
+    @Test
+    public void anEarlyTipCounts() {
+        shoot(2);
+        world.update(3, HiveState.AUDIENCE_UP);
+        assertEquals(1, world.getTips());
+        assertEquals(8, world.getBallsToTip());
+    }
+
+    @Test
+    public void seeingNoTipAfterEnoughShotsMeansAMiss() {
+        world.update(1, HiveState.FAR_UP);
+        shoot(3);
+        world.update(1.5, HiveState.FAR_UP);
+        assertTrue("too soon to say", world.isWaitingForTip());
+        world.update(3, HiveState.FAR_UP);
+        assertEquals(1, world.getBallsToTip());
+        assertEquals(0, world.getTips());
+    }
+
+    @Test
+    public void withoutACameraItGoesByShotsAndTime() {
+        world.update(1, HiveState.UNKNOWN);
+        shoot(3);
+        world.update(2, HiveState.UNKNOWN);
+        assertEquals("not yet", 0, world.getTips());
+        world.update(3, HiveState.UNKNOWN);
+        assertEquals(1, world.getTips());
+        assertTrue(world.isLastTipAssumed());
+    }
+
+    @Test
+    public void notSeeingTagsIsNotATip() {
+        shoot(2);
+        for (int second = 1; second < 20; second++) world.update(second, HiveState.UNKNOWN);
+        assertEquals(0, world.getTips());
+    }
+
+    @Test
+    public void swingingThenLosingTheTagsIsATip() {
+        shoot(2);
+        world.update(2, HiveState.SWINGING);
+        world.update(2.2, HiveState.UNKNOWN);
+        assertEquals(0, world.getTips());
+        world.update(3, HiveState.UNKNOWN);
+        assertEquals(1, world.getTips());
+    }
+
+    @Test
+    public void aWrongGuessIsTakenBack() {
+        shoot(3);
+        world.update(5, HiveState.UNKNOWN);
+        assertEquals(1, world.getTips());
+        world.update(6, HiveState.FAR_UP); // it never tipped
+        assertEquals(0, world.getTips());
+        assertEquals(HiveCell.FAR, world.getRaisedCell());
+        assertEquals(1, world.getBallsToTip());
+    }
+
+    @Test
+    public void aRightGuessIsNotCountedTwice() {
+        shoot(3);
+        world.update(5, HiveState.UNKNOWN);
+        world.update(6, HiveState.AUDIENCE_UP);
+        world.update(7, HiveState.AUDIENCE_UP);
+        assertEquals(1, world.getTips());
+        assertFalse(world.isLastTipAssumed());
+    }
+
+    @Test
+    public void neverBelievesWeHoldMoreThanFour() {
+        world.collected(Source.GARDEN, 4);
+        assertEquals(4, world.getPollenHeld());
+    }
+
+    @Test
+    public void redIsTurnedToMatchBlue() {
+        WorldState red = new WorldState(false, new PlannerSettings());
+        assertEquals(43, red.getX(), 0.001); // 144 - 101
+        assertEquals(9, red.getY(), 0.001);  // 144 - 135
+        assertEquals(101, red.getBlueViewX(), 0.001);
+        assertEquals(HiveCell.FAR, red.getBlueViewRaisedCell());
+    }
+}
