@@ -10,4 +10,9 @@ public class AutoConstants {
     // After this long we shoot anyway and say so on the Driver Station, so one bad reading
     // can't stop the whole auto.
     public static final double READY_TO_SHOOT_TIMEOUT_SECONDS = 2.0;
+
+    // Longest time any one path may take before we give up on it and stop the wheels.
+    // TODO: placeholder. Our longest path (path2, 114 in) is ESTIMATED at about 2.8 s.
+    // Set this from the real path times that ThreeTipAuto logs on the Driver Station.
+    public static final double PATH_TIMEOUT_SECONDS = 4.0;
 }

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
@@ -10,7 +11,6 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
-import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import org.firstinspires.ftc.teamcode.auto.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.subsystems.flowerintake.FlowerIntake;
@@ -45,6 +45,17 @@ public class ThreeTipAuto extends OpMode {
         );
     }
 
+    /** Every path goes through this, so no path can hang the auto. */
+    private Command drive(String name, Path path) {
+        return AutoCommands.followWithTimeout(
+                follower,
+                path,
+                name,
+                AutoConstants.PATH_TIMEOUT_SECONDS,
+                message -> telemetry.log().add(message)
+        );
+    }
+
     private Command firstShot() {
         int FIRST_SHOT_RPM = 4300;
         int FIRST_SHOT_ANGLE = 255;
@@ -64,8 +75,8 @@ public class ThreeTipAuto extends OpMode {
         int SECOND_SHOT_ANGLE = 215;
 
         return sequential(
-                follow(follower, paths.path1()),
-                follow(follower, paths.path2()),
+                drive("path1", paths.path1()),
+                drive("path2", paths.path2()),
                 turret.setTargetAngleCommand(SECOND_SHOT_ANGLE),
                 waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED)
@@ -78,8 +89,8 @@ public class ThreeTipAuto extends OpMode {
         return sequential(
                 flowerIntake.deployDown(),
                 turret.setTargetAngleCommand(THIRD_SHOT_ANGLE),
-                follow(follower, paths.path3()),
-                follow(follower, paths.path4()),
+                drive("path3", paths.path3()),
+                drive("path4", paths.path4()),
                 waitMs(2000),
                 waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED)
@@ -92,11 +103,11 @@ public class ThreeTipAuto extends OpMode {
 
         return sequential(
                 shooter.setTargetRPMCommand(FOURTH_FIFTH_SHOT_RPM),
-                follow(follower, paths.path5()),
-                follow(follower, paths.path6()),
+                drive("path5", paths.path5()),
+                drive("path6", paths.path6()),
                 waitMs(2000),
                 turret.setTargetAngleCommand(FOURTH_FIFTH_SHOT_ANGLE),
-                follow(follower, paths.path7()),
+                drive("path7", paths.path7()),
                 waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED),
                 flowerIntake.retractUp()
@@ -105,12 +116,12 @@ public class ThreeTipAuto extends OpMode {
 
     private Command allianceIntakeAndFifthShotAndPark() {
         return sequential(
-                follow(follower, paths.path8()),
-                follow(follower, paths.path9()),
-                follow(follower, paths.path10()),
+                drive("path8", paths.path8()),
+                drive("path9", paths.path9()),
+                drive("path10", paths.path10()),
                 waitUntilReadyToShoot(),
                 transfer.runForSeconds(1.5, TRANSFER_SPEED),
-                follow(follower, paths.path11())
+                drive("path11", paths.path11())
         );
     }
 

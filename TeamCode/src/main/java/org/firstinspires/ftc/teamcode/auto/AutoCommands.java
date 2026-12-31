@@ -1,7 +1,9 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.CommandBuilder;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.Locale;
@@ -10,6 +12,35 @@ import java.util.function.Consumer;
 
 /** Commands shared by our autos. None of them block: each one is checked once per loop. */
 public class AutoCommands {
+
+    /**
+     * Follows a path, but never for longer than timeoutSeconds.
+     * If the path doesn't finish (timeout, or the command is interrupted) the wheels are stopped.
+     * If it does finish, Pedro holds the end position like it normally does.
+     */
+    public static Command followWithTimeout(Follower follower,
+                                            Path path,
+                                            String name,
+                                            double timeoutSeconds,
+                                            Consumer<String> log) {
+        ElapsedTime timer = new ElapsedTime();
+
+        return new CommandBuilder()
+                .setStart(() -> {
+                    timer.reset();
+                    follower.follow(path);
+                })
+                .setDone(() -> follower.atParametricEnd() || timer.seconds() >= timeoutSeconds)
+                .setEnd(endCondition -> {
+                    boolean finished = follower.atParametricEnd();
+                    if (!finished) {
+                        follower.stop(); // the wheels stop on the next follower.update()
+                    }
+
+                    log.accept(String.format(Locale.US, "%s %.2f s%s",
+                            name, timer.seconds(), finished ? "" : ", DID NOT FINISH"));
+                });
+    }
 
     /**
      * Waits until the shooter AND the turret are ready at the same moment.
