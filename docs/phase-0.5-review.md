@@ -29,10 +29,12 @@ Nothing here has run on the robot. Positions are inches in the Pedro frame (0 to
 | Path | HIVE base | Path | HIVE base |
 |---|---|---|---|
 | 2 | 8.1 | 8 | 8.7 |
-| **5** | **2.0** | 10 | 13.6 |
+| **5** | **about 7** (was 2.0) | 10 | 13.6 |
 | 7 | 14.4 | 11 | 11.0 |
 
-**Path 5 has no spare room.** The 2.0 in is only true if the robot follows the line perfectly. The closest point is the robot's **back-right corner**, near (107.7, 48.5) at 300°. It is 2.0 in with the arm up or down, so lifting the arm did not improve it. The arm fix helps at the flower and the wall. The path itself needs to move, which is a waypoint change for you to approve.
+**Path 5 was moved after this review.** It used to pass 2.0 in from the HIVE base even if the robot drove perfectly. The closest point was the robot's **back-right corner**, near (107.7, 48.5) at 300°, so lifting the arm didn't help. The team approved moving the path.
+
+Only the curve's control point changed, from (118.5, 70.5) to (126, 60). Both ends are the same. The gap is now about 7 in, and still about 3.3 in if the robot is 4 in off toward the HIVE and turned 5° wrong. The path is 2 in longer. The robot leaves the flower at a wider angle (35° from straight back, was 24°), so watch that the arm doesn't catch.
 
 ### Start contact
 

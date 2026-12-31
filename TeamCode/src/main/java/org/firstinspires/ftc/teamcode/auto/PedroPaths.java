@@ -21,7 +21,8 @@ public class PedroPaths {
     private final Pose point4 = poseFactory.of(94, 15, 270);
     private final Pose point5Start = poseFactory.of(94, 15, 270);
     private final Pose point5 = poseFactory.of(118.5, 93, 0);
-    private final Pose point5Control1 = poseFactory.of(118.5, 70.5, 0);
+    // Bends path5 out around the HIVE. Moving this left or up brings the robot closer to it.
+    private final Pose point5Control1 = poseFactory.of(126, 60, 0);
     private final Pose point6Start = poseFactory.of(118.5, 93, 0);
     private final Pose point6 = poseFactory.of(125.5, 93, 0);
     private final Pose point7Start = poseFactory.of(125.5, 93, 0);
