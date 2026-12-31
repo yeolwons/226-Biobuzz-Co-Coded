@@ -45,7 +45,9 @@ public class MatchSimulatorTest {
     private static Result playSafely(Setup setup) {
         Result result = new MatchSimulator(setup).run();
         assertTrue("must finish parked, but parked at " + result.parkedAtSeconds + "\n" + result.log, result.parked);
-        assertTrue("G407: never more than 4", result.mostBallsHeld <= AutoConstants.MAX_BALLS_HELD);
+        if (setup.countsBalls) { // without counting, nothing can stop the intake at 4
+            assertTrue("G407: never more than 4", result.mostBallsHeld <= AutoConstants.MAX_BALLS_HELD);
+        }
         assertEquals("never shoot while we can see it moving", 0, result.shotsWhileSwingSeen);
         return result;
     }
@@ -96,12 +98,14 @@ public class MatchSimulatorTest {
         double averageTips;
         double averagePoints;
         double averageShotsAtLoweredCell;
+        int matchesHoldingTooMany;
 
         static Summary of(double accuracy, Change... changes) {
             Summary summary = new Summary();
             for (int i = 0; i < RANDOM_MATCHES; i++) {
                 Result result = playSafely(randomMatch(i, accuracy, changes));
                 summary.matchesWithTips[Math.min(4, result.tips)]++;
+                if (result.mostBallsHeld > AutoConstants.MAX_BALLS_HELD) summary.matchesHoldingTooMany++;
                 summary.averageTips += (double) result.tips / RANDOM_MATCHES;
                 summary.averagePoints += (double) result.points() / RANDOM_MATCHES;
                 summary.averageShotsAtLoweredCell += (double) result.shotsAtLoweredCell / RANDOM_MATCHES;
@@ -115,8 +119,8 @@ public class MatchSimulatorTest {
             for (int tips = 0; tips <= 3; tips++) {
                 text.append(String.format(Locale.US, " %d: %4.1f%%", tips, 100.0 * matchesWithTips[tips] / RANDOM_MATCHES));
             }
-            return text + String.format(Locale.US, " | %.1f points | %.1f shots at the lowered CELL",
-                    averagePoints, averageShotsAtLoweredCell);
+            return text + String.format(Locale.US, " | %.1f points | %.1f shots at the lowered CELL | %.0f%% held over 4",
+                    averagePoints, averageShotsAtLoweredCell, 100.0 * matchesHoldingTooMany / RANDOM_MATCHES);
         }
     }
 
@@ -177,7 +181,10 @@ public class MatchSimulatorTest {
                 for (Camera camera : Camera.values()) {
                     row(out, percent(accuracy) + " accurate, " + camera, Summary.of(accuracy, s -> s.camera = camera));
                 }
+                row(out, percent(accuracy) + " accurate, FRONT_LOOKING*",
+                        Summary.of(accuracy, s -> s.missesLookGoingFar = true));
             }
+            out.println("  * the look on the way back from the audience FLOWER fails");
 
             out.println("\n1,000 RANDOM MATCHES EACH: choices, 90% accurate, FRONT_LOOKING");
             row(out, "Plan as it is", Summary.of(0.9));
@@ -187,9 +194,17 @@ public class MatchSimulatorTest {
             row(out, "Partner balls before side FLOWER", Summary.of(0.9, s -> s.settings.sourceOrder = new Source[]{
                     Source.GARDEN, Source.FLOWER_AUDIENCE, Source.PARTNER, Source.FLOWER_SIDE}));
             row(out, "Partner does nothing", Summary.of(0.9, s -> s.settings.partnerMode = PartnerMode.NOTHING));
-            for (double seconds : new double[]{3, 6, 9}) {
-                row(out, "Partner shoots 4, starting at " + (int) seconds + " s", Summary.of(0.9,
-                        s -> s.settings.partnerMode = PartnerMode.SHOOTS, s -> s.partnerFirstShotSeconds = seconds));
+            for (Camera camera : new Camera[]{Camera.FRONT_LOOKING, Camera.TURRET}) {
+                for (double seconds : new double[]{3, 6, 9}) {
+                    Change shoots = s -> {
+                        s.camera = camera;
+                        s.settings.partnerMode = PartnerMode.SHOOTS;
+                        s.partnerFirstShotSeconds = seconds;
+                        s.settings.partnerShotsDoneSeconds = seconds + 2;
+                    };
+                    row(out, "Partner at " + (int) seconds + " s, " + camera
+                            + ", perfect=" + play(shoots).tips, Summary.of(0.9, shoots));
+                }
             }
 
             out.println("\nWHAT 3 TIPS WOULD TAKE: perfect run, then 1,000 random at 90%");

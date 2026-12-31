@@ -22,6 +22,10 @@ import java.util.Set;
 public class MatchSimulator {
     private static final double STEP_SECONDS = 0.02;
     private static final double BALL_FLIGHT_SECONDS = 0.6;
+    private static final double LOOK_MIN_Y = 46;
+    private static final double LOOK_MAX_Y = 64;
+    /** HiveTracker needs 5 frames, and the camera takes about 20 per second. */
+    private static final double CONFIRM_SECONDS = AutoConstants.HIVE_FRAMES_TO_CONFIRM / 20.0;
     private static final double BESIDE_HIVE_MIN_Y = 45;
     private static final double BESIDE_HIVE_MAX_Y = 100;
 
@@ -35,7 +39,10 @@ public class MatchSimulator {
         NONE,
         /** Fixed at the front, facing the HIVE at SHOOT_FAR only. */
         FRONT,
-        /** Fixed at the front, and the robot also turns to face the HIVE as it drives past it. */
+        /**
+         * Fixed at the front, and the robot also turns to face the HIVE as it drives past it.
+         * Each look lasts only while y is 46 to 64, which is what the real curves allow.
+         */
         FRONT_LOOKING,
         /** On the turret, which keeps pointing at the HIVE, even while we drive. */
         TURRET
@@ -47,6 +54,8 @@ public class MatchSimulator {
         public PlannerSettings settings = new PlannerSettings();
         public TravelTimes times = new TravelTimes(); // the planner uses these too
         public Camera camera = Camera.TURRET;
+        /** For FRONT_LOOKING: the look on the way back to the far side fails (blur, or a bad angle). */
+        public boolean missesLookGoingFar = false;
         public boolean countsBalls = true;
         public double shotAccuracy = 1;
         public Set<Integer> missedShots = new HashSet<>(); // 1 = our first shot
@@ -102,6 +111,10 @@ public class MatchSimulator {
     private int partnerShotsLeft;
     private boolean spunUp = false;
     private boolean isDriving = false;
+    private boolean isGoingFar = false;
+    private HiveState lastView = HiveState.UNKNOWN;
+    private double viewStarted = 0;
+    private HiveState trackerSays = HiveState.UNKNOWN;
 
     public MatchSimulator(Setup setup) {
         this.setup = setup;
@@ -126,7 +139,7 @@ public class MatchSimulator {
                 park();
                 break;
             }
-            if (decision.task == Decision.Task.COLLECT) collect(decision.source);
+            if (decision.task == Decision.Task.COLLECT) collect(decision);
             if (decision.task == Decision.Task.SHOOT) shoot(decision);
             if (decision.task == Decision.Task.WAIT) pause(0.1);
         }
@@ -140,12 +153,13 @@ public class MatchSimulator {
 
     // ----- Robot -----
 
-    private void collect(Source source) {
+    private void collect(Decision decision) {
+        Source source = decision.source;
         if (!drive(source.from)) return;
 
-        int space = AutoConstants.MAX_BALLS_HELD - held;
-        int believedSpace = AutoConstants.MAX_BALLS_HELD - world.getPollenHeld();
-        int got = Math.min(space, setup.trueBalls.get(source));
+        // Without a counter the intake can't stop at 4, so it takes everything there.
+        int there = setup.trueBalls.get(source);
+        int got = setup.countsBalls ? Math.min(decision.ballsToPickUp, there) : there;
         double seconds = setup.times.pickupSeconds(source) * setup.pickupTimeFactor;
 
         if (source.isFlower()) {
@@ -160,9 +174,10 @@ public class MatchSimulator {
 
         if (setup.countsBalls) {
             world.collected(source, got);
-            if (got < believedSpace) world.sourceIsEmpty(source);
+            if (got < decision.ballsToPickUp) world.sourceIsEmpty(source);
         } else {
-            world.collected(source, Math.min(believedSpace, world.getRemaining(source)));
+            world.collected(source, decision.ballsToPickUp);
+            world.sourceIsEmpty(source);
         }
     }
 
@@ -225,6 +240,7 @@ public class MatchSimulator {
         while (time - start < seconds) {
             step();
             isDriving = true;
+            isGoingFar = to.blueY > fromY;
             double part = Math.min(1, (time - start) / seconds);
             x = fromX + (to.blueX - fromX) * part;
             y = fromY + (to.blueY - fromY) * part;
@@ -272,11 +288,26 @@ public class MatchSimulator {
             swingStart = Double.NaN;
         }
 
-        world.update(time, whatTheCameraSees());
+        world.update(time, whatTheTrackerSays());
     }
 
     private boolean isSwinging() {
         return !Double.isNaN(swingStart) && time >= swingStart;
+    }
+
+    /** Like HiveTracker: a steady view must last for 5 frames before it is believed. */
+    private HiveState whatTheTrackerSays() {
+        HiveState view = whatTheCameraSees();
+        if (view != lastView) {
+            lastView = view;
+            viewStarted = time;
+        }
+
+        boolean steady = view == HiveState.FAR_UP || view == HiveState.AUDIENCE_UP;
+        if (!steady || time - viewStarted >= CONFIRM_SECONDS) {
+            trackerSays = view;
+        }
+        return trackerSays;
     }
 
     private HiveState whatTheCameraSees() {
@@ -290,7 +321,9 @@ public class MatchSimulator {
         } else {
             boolean atShootFar = Math.hypot(x - Place.SHOOT_FAR.blueX, y - Place.SHOOT_FAR.blueY)
                     < AutoConstants.AT_PLACE_INCHES;
-            boolean looking = setup.camera == Camera.FRONT_LOOKING && besideHive && isDriving;
+            boolean looking = setup.camera == Camera.FRONT_LOOKING && isDriving
+                    && y > LOOK_MIN_Y && y < LOOK_MAX_Y
+                    && !(isGoingFar && setup.missesLookGoingFar);
             seesFarUp = looking || (setup.camera != Camera.NONE && atShootFar);
             seesAudienceUp = looking;
         }
