@@ -40,7 +40,8 @@ public class Planner {
         }
 
         // 4. We have a safe number of tips and can't finish another one, so don't risk being late.
-        if (world.getTips() >= AutoConstants.PLAN_SAFE_TIPS && !canFinishAnotherTip(world)) {
+        boolean lateTip = settings.tipBeatsPark && canStillFinishATip(world);
+        if (world.getTips() >= AutoConstants.PLAN_SAFE_TIPS && !canFinishAnotherTip(world) && !lateTip) {
             return Decision.park(settings.route.park, "no time to finish tip " + (world.getTips() + 1));
         }
 

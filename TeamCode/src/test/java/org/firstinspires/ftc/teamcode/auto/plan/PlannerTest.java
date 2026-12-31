@@ -184,6 +184,23 @@ public class PlannerTest {
         assertEquals("too late for either", Decision.Task.PARK, decide().task);
     }
 
+    /** Found in the Phase 3.5 review: it worked for tip 2 but not for tip 3. */
+    @Test
+    public void aTipCanBeatParkForTheThirdTipToo() {
+        settings.route = Route.FAST;
+        settings.tipBeatsPark = true;
+        world = new WorldState(true, settings);
+        world.update(5, HiveState.AUDIENCE_UP);
+        world.update(17, HiveState.FAR_UP);
+        shoot(4);
+        world.collected(Source.GARDEN, 4);
+        at(Place.FAST_GARDEN);
+        world.update(26, HiveState.FAR_UP);
+        assertEquals(Decision.Task.SHOOT, decide().task);
+        settings.tipBeatsPark = false;
+        assertEquals(Decision.Task.PARK, decide().task);
+    }
+
     // ----- Found in the Phase 2 review -----
 
     @Test

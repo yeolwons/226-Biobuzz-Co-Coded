@@ -57,17 +57,28 @@ public class TravelTimes {
 
     /** Time at the source: sitting at a FLOWER, or driving along or into a row of balls. */
     public double pickupSeconds(Route route, Source source) {
-        if (source.isFlower()) return flowerPickupSeconds + armWaitSeconds(route);
+        if (source.isFlower()) return flowerPickupSeconds + armWaitSeconds(route, source);
         if (route.from(source) == route.to(source)) return rowPickupSeconds;
         return driveSeconds(route.from(source), route.to(source));
     }
 
     /**
-     * BACKUP stops in front of the FLOWER while the arm goes down. FAST lowers it on the straight
-     * drive in, so it only waits if the arm is slower than that drive.
+     * BACKUP stops in front of the FLOWER while the arm goes down. FAST lowers it while driving in, but
+     * never while turning. It must be down before it reaches the FLOWER, so if the drive is quicker than
+     * the arm, the robot waits for the rest.
      */
-    private double armWaitSeconds(Route route) {
-        return route == Route.FAST ? Math.max(0, armSeconds - AutoConstants.EST_FAST_DRIVE_IN_SECONDS) : armSeconds;
+    private double armWaitSeconds(Route route, Source source) {
+        if (route == Route.BACKUP) return armSeconds;
+
+        double lowerFrom = source == Source.FLOWER_AUDIENCE
+                ? AutoConstants.FAST_ARM_DOWN_FROM_AUDIENCE_INCHES : AutoConstants.FAST_ARM_DOWN_FROM_SIDE_INCHES;
+        double driving = secondsToStopFrom(lowerFrom) - secondsToStopFrom(AutoConstants.FAST_ARM_DOWN_BY_INCHES);
+        return Math.max(0, armSeconds - driving);
+    }
+
+    /** How long the last few inches take while slowing down to a stop. */
+    private double secondsToStopFrom(double inches) {
+        return Math.sqrt(2 * inches / inchesPerSecondSquared) * drivingFactor;
     }
 
     /** Settle, aim and fire. */

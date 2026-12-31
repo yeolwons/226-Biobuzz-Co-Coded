@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.ShotTable;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 import org.firstinspires.ftc.teamcode.robot.utils.Subsystem;
 
@@ -13,6 +14,9 @@ import org.firstinspires.ftc.teamcode.robot.utils.Subsystem;
  *
  * While USE_ADJUSTABLE_HOOD is false this does nothing and is always ready, so the robot works with
  * the fixed hood and no hood servo in its configuration.
+ *
+ * TODO Phase 4: nothing calls setAngle() yet. Don't turn the adjustable hood on before that, or every
+ * shot will wait for a hood that never moves.
  */
 public class Hood implements Subsystem {
     private final Servo servo; // null with the fixed hood
@@ -32,6 +36,7 @@ public class Hood implements Subsystem {
             throw new IllegalStateException("The adjustable hood is on, but its TODO values aren't filled in. "
                     + "See HOOD_ in AutoConstants and hoodServo in Constants.");
         }
+        ShotTable.fromConstants(); // stops here if HOOD_SHOTS isn't filled in
         servo = hardwareMap.get(Servo.class, Constants.hoodServo);
     }
 

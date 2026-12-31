@@ -93,6 +93,14 @@ public class AutoConstants {
     // ESTIMATED at 3.2 s. Around stays clear of the HIVE's legs and of the balls that spill.
     public static final boolean FAST_DRIVE_UNDER_HIVE = false;
 
+    // Start lowering the flower arm this far before the FLOWER. Path 1 never turns, so it can start
+    // early. On the way to the side FLOWER it waits until the turn is done.
+    public static final double FAST_ARM_DOWN_FROM_AUDIENCE_INCHES = 28;
+    public static final double FAST_ARM_DOWN_FROM_SIDE_INCHES = 13;
+    // The arm reaches 15.9 in, and the FLOWER starts about 5 in from the wall, so it must be all the way
+    // down by here or it hits the FLOWER's pipes.
+    public static final double FAST_ARM_DOWN_BY_INCHES = 6.1;
+
     // ----- Planner -----
     // Go and shoot once we hold this many. 3 did better than 4 in the simulator, because going
     // back for one more ball costs more time than it is worth.
@@ -132,7 +140,6 @@ public class AutoConstants {
     public static final double EST_FLOWER_PICKUP_SECONDS = 2.0; // the wait ThreeTipAuto uses today
     public static final double EST_ROW_PICKUP_SECONDS = 0.3; // after driving into a group of balls
     public static final double EST_ARM_SECONDS = 0.5; // flower arm, all the way up or down
-    public static final double EST_FAST_DRIVE_IN_SECONDS = 0.5; // last 9 in into a FLOWER, slowing down
     public static final double EST_READY_TO_SHOOT_SECONDS = 0.5; // settle and aim
     public static final double EST_FIRST_SPIN_UP_SECONDS = 1.5; // extra before the first shot
     public static final double EST_BALL_FLIGHT_SECONDS = 0.6;

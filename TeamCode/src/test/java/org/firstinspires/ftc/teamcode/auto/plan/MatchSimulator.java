@@ -24,6 +24,7 @@ public class MatchSimulator {
     private static final double STEP_SECONDS = 0.02;
     /** HiveTracker needs 5 frames, and the camera takes about 20 per second. */
     private static final double CONFIRM_SECONDS = AutoConstants.HIVE_FRAMES_TO_CONFIRM / 20.0;
+    private static final double PATH_1_TURRET_LIMIT_Y = 68;
     private static final double BESIDE_HIVE_MIN_Y = 56;
     private static final double BESIDE_HIVE_MAX_Y = 84;
 
@@ -103,6 +104,7 @@ public class MatchSimulator {
     private int partnerShotsLeft;
     private boolean spunUp = false;
     private boolean cutShort = false;
+    private boolean isDriving = false;
     private Place drivingFrom;
     private HiveState lastView = HiveState.UNKNOWN;
     private double viewStarted = 0;
@@ -187,7 +189,9 @@ public class MatchSimulator {
             if (!pause(setup.firstSpinUpSeconds)) return;
             spunUp = true;
         }
-        if (!pause(setup.times.readyToShootSeconds)) return;
+        // The best case for shooting while driving: no settling, and firing costs almost no time.
+        boolean free = setup.times.shootsWhileDriving;
+        if (!free && !pause(setup.times.readyToShootSeconds)) return;
 
         for (int i = 0; i < decision.ballsToShoot; i++) {
             // Plans change: it tipped, or it's moving. Stop and ask the planner again.
@@ -197,7 +201,7 @@ public class MatchSimulator {
             if (held > 0) fireOne(target);
             else if (setup.countsBalls) return;
             world.shotFired();
-            if (!pause(setup.times.secondsPerBall)) return;
+            if (!pause(free ? STEP_SECONDS : setup.times.secondsPerBall)) return;
         }
     }
 
@@ -237,6 +241,7 @@ public class MatchSimulator {
         double start = time;
 
         if (!cutShort && seconds > 0) result.drives.add(new Place[]{drivingFrom, to});
+        isDriving = true;
         while (time - start < seconds) {
             step();
             double part = Math.min(1, (time - start) / seconds);
@@ -245,6 +250,7 @@ public class MatchSimulator {
             world.setBlueViewPosition(x, y);
             if (mayStopToPark && planner.mustPark(world)) break;
         }
+        isDriving = false;
         drivingFrom = to;
         cutShort |= time - start < seconds; // from here on we aren't at a known place
         return !mayStopToPark || !planner.mustPark(world);
@@ -312,6 +318,11 @@ public class MatchSimulator {
     private HiveState whatTheCameraSees() {
         boolean underHive = Math.abs(x - Field.OURS.centerInches) < 30 && Math.abs(y - Field.OURS.centerInches) < 30;
         if (setup.camera == Camera.NONE || underHive) return HiveState.UNKNOWN;
+
+        // On Path 1 the HIVE is on the robot's right. Partway past it the turret reaches its -90 degree
+        // limit and has to swing all the way around, so it can't look again until it's done.
+        boolean turretSwinging = drivingFrom == Place.FAST_START && y < PATH_1_TURRET_LIMIT_Y && isDriving;
+        if (turretSwinging) return HiveState.UNKNOWN;
 
         boolean besideHive = y > BESIDE_HIVE_MIN_Y && y < BESIDE_HIVE_MAX_Y;
         boolean seesFarUp = besideHive || y >= BESIDE_HIVE_MAX_Y;

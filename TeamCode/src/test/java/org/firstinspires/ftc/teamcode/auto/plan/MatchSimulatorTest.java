@@ -258,6 +258,7 @@ public class MatchSimulatorTest {
             row(out, "Save extra balls (fire 3, save 1)", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.settings.saveExtraBalls = true));
             row(out, "No Limelight", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.camera = Camera.NONE));
             row(out, "No ball counting", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.countsBalls = false));
+            row(out, "Flower arm takes 1.0 s, not 0.5", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.times.armSeconds = 1));
             row(out, "Partner leaves nothing", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> s.trueBalls.put(Source.PARTNER, 0)));
             row(out, "Partner shoots 4 from 6 s", Summary.of(0.9, MatchSimulatorTest::oneSecond, s -> {
                 s.settings.partnerMode = PartnerMode.SHOOTS;
@@ -285,6 +286,8 @@ public class MatchSimulatorTest {
         improvements.put("First spin-up 1.5 to 0.5 s", s -> s.firstSpinUpSeconds = 0.5);
         improvements.put("A tip beats PARK", s -> s.settings.tipBeatsPark = true);
         improvements.put("Accuracy 90 to 95%", s -> s.shotAccuracy = 0.95);
+        improvements.put("Flower arm 0.5 to 0.2 s", s -> s.times.armSeconds = 0.2);
+        improvements.put("Shoot while driving (best case)", s -> s.times.shootsWhileDriving = true);
 
         Change[] all = improvements.values().toArray(new Change[0]);
         out.println("\nWHAT RAISES THE CHANCE OF 3 TIPS, FAST route, from 90% accuracy and today's waits");
@@ -312,15 +315,11 @@ public class MatchSimulatorTest {
             return byThreeTips != 0 ? byThreeTips : Double.compare(second.averageTips, first.averageTips);
         });
         out.println("  The best sets of three:");
-        for (Object[] three : threes.subList(0, 6)) out.println("    " + three[0] + "\n      " + three[1]);
+        for (Object[] three : threes.subList(0, 10)) out.println("    " + three[0] + "\n      " + three[1]);
 
         row(out, "All, and 100% accurate", Summary.of(1, s -> {
             for (Change change : all) change.apply(s);
             s.shotAccuracy = 1;
-        }));
-        row(out, "All, and shooting while driving", Summary.of(0.9, s -> {
-            for (Change change : all) change.apply(s);
-            s.times.shootsWhileDriving = true;
         }));
     }
 

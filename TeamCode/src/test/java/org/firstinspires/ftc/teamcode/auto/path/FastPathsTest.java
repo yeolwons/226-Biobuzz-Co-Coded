@@ -53,8 +53,10 @@ public class FastPathsTest {
         CollisionChecker.Contact contact = isFlower(from)
                 ? new CollisionChecker.Contact(16, 8.7, besideWall) // backing straight out, then lifting
                 : new CollisionChecker.Contact(0, 0, besideWall);
-        // Coming in, the arm may be down for the last 18 in. The last 9 are straight into the FLOWER.
-        return isFlower(to) ? contact.atTheEnd(18, 9) : contact;
+        // Coming in, the arm goes down for the last part. The last 9 in are straight into the FLOWER.
+        double armFrom = to.equals("FAST_FLOWER_AUDIENCE") ? AutoConstants.FAST_ARM_DOWN_FROM_AUDIENCE_INCHES
+                : AutoConstants.FAST_ARM_DOWN_FROM_SIDE_INCHES;
+        return isFlower(to) ? contact.atTheEnd(armFrom + 2, 9) : contact;
     }
 
     private static CollisionChecker.Closest[] check(String name, Path path, boolean blue, Field field, boolean underHive) {
@@ -218,7 +220,8 @@ public class FastPathsTest {
         double swingStarts = thirdBallLands + 0.3;
         double fallingFrom = swingStarts + 0.5; // halfway, when the opening points down
         double fallingUntil = swingStarts + 1.0 + 0.5; // the swing ends, then the last ones drop
-        out.printf(Locale.US, "%nSPILL FROM TIP 1: balls fall from %.1f to %.1f s after our 4th shot%n", fallingFrom, fallingUntil);
+        double drivesOff = AutoConstants.EST_SECONDS_PER_BALL; // the feed finishes before we leave
+        out.printf(Locale.US, "%nSPILL FROM TIP 1, seconds after our 4th shot: balls fall from %.1f to %.1f%n", fallingFrom, fallingUntil);
 
         for (boolean underHive : new boolean[]{true, false}) {
             Path path = new FastPaths(true, Field.OURS, underHive).all().get(PATH_1);
@@ -232,8 +235,8 @@ public class FastPathsTest {
                 if (inside && Double.isNaN(enters)) enters = seconds[i];
                 if (inside) leaves = seconds[i];
             }
-            out.printf(Locale.US, "  %-6s in the spill area from %.1f to %.1f s after leaving, path %.2f s%n",
-                    underHive ? "UNDER" : "AROUND", enters, leaves, seconds[seconds.length - 1]);
+            out.printf(Locale.US, "  %-6s in the spill area from %.1f to %.1f, path %.2f s%n",
+                    underHive ? "UNDER" : "AROUND", drivesOff + enters, drivesOff + leaves, seconds[seconds.length - 1]);
         }
     }
 
