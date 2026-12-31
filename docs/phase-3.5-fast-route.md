@@ -4,6 +4,10 @@
 
 ![The route as drawn, and fixed](phase-3.5-route.png)
 
+## Seconds for each path and action
+
+![Times on the field map, and the whole route against the 30 s limit](route-times.png)
+
 ## The short answer
 
 - **Your order works, and it's the first plan that can reach 3 tips.** It needs FLOWER pickups and feeding at about 1 s each. With today's 2.0 s and 1.5 s waits, it gets 2.
