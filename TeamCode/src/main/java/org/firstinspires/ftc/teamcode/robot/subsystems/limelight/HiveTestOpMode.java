@@ -3,26 +3,169 @@ package org.firstinspires.ftc.teamcode.robot.subsystems.limelight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
+import org.firstinspires.ftc.teamcode.auto.hive.HeightRecorder;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveTracker;
+import org.firstinspires.ftc.teamcode.auto.hive.TagSighting;
 import org.firstinspires.ftc.teamcode.robot.Constants;
-import org.firstinspires.ftc.teamcode.robot.subsystems.limelight.Limelight;
 
-@TeleOp(name = "Hive Tag Visible", group = "Test")
-public class HiveTagTestOpMode extends OpMode {
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Shows what the front Limelight sees on our HIVE, and calibrates the tag heights.
+ * No motors are used, so push the robot by hand. Steps are in docs/phase-1-hive-test.md.
+ */
+@TeleOp(name = "HIVE Test", group = "Test")
+public class HiveTestOpMode extends OpMode {
+    private static final int CALIBRATION_FRAMES = 30;
+
     private Limelight limelight;
+    private HiveTracker tracker;
+    private boolean blueAlliance = true;
+
+    private HiveState lastState = HiveState.UNKNOWN;
+    private double lastFrameId = Double.NaN;
+    private int framesThisSecond = 0;
+    private int framesPerSecond = 0;
+    private double secondStarted = 0;
+
+    private HeightRecorder recorder; // null when not recording
+    private HiveCell recordingCell;
 
     @Override
     public void init() {
         limelight = new Limelight(hardwareMap, Constants.AllianceColor.BLUE);
-        telemetry.addLine("Initialized Limelight hive tag test");
+        tracker = new HiveTracker(blueAlliance);
+        telemetry.log().setCapacity(8);
+    }
+
+    @Override
+    public void init_loop() {
+        if (gamepad1.xWasPressed()) chooseAlliance(true);
+        if (gamepad1.bWasPressed()) chooseAlliance(false);
+
+        telemetry.addData("Alliance", "%s   (X = blue, B = red)", blueAlliance ? "BLUE" : "RED");
+        telemetry.addData("Limelight", limelight.isConnected()
+                ? "connected" : "NOT CONNECTED: check the blue USB port and the name 'limelight'");
         telemetry.update();
+    }
+
+    private void chooseAlliance(boolean blue) {
+        blueAlliance = blue;
+        tracker = new HiveTracker(blueAlliance);
+    }
+
+    @Override
+    public void start() {
+        // Forget anything seen during init, so the count starts at 0 like a real match.
+        tracker.reset(HiveCell.raisedAtMatchStart(blueAlliance));
     }
 
     @Override
     public void loop() {
-        boolean blueVisible = limelight.hiveTagVisible();
+        double now = getRuntime();
+        double frameId = limelight.getFrameId();
+        boolean newFrame = frameId != lastFrameId;
+        List<TagSighting> tags = limelight.getTagSightings();
 
-        telemetry.addData("Blue Hive Visible ", blueVisible);
-        telemetry.addData("Visible Tags", limelight.getVisibleHiveTagsSummary());
+        tracker.update(now, frameId, limelight.getFrameAgeSeconds(), tags);
+        if (newFrame) {
+            lastFrameId = frameId;
+            framesThisSecond++;
+            record();
+        }
+        countFrames(now);
+        logStateChange(now);
+        readButtons();
+        show(now, tags);
+    }
+
+    private void readButtons() {
+        if (gamepad1.aWasPressed()) startRecording(HiveCell.FAR);
+        if (gamepad1.yWasPressed()) startRecording(HiveCell.AUDIENCE);
+
+        if (gamepad1.dpadUpWasPressed()) {
+            tracker.reset(tracker.getRaisedCell());
+            telemetry.log().add("Tip count back to 0");
+        }
+    }
+
+    private void startRecording(HiveCell raisedCell) {
+        recordingCell = raisedCell;
+        recorder = new HeightRecorder(CALIBRATION_FRAMES);
+    }
+
+    private void record() {
+        if (recorder == null) return;
+
+        recorder.add(tracker.getFarHeightInches(), tracker.getAudienceHeightInches());
+
+        if (recorder.isDone()) {
+            boolean farUp = recordingCell == HiveCell.FAR;
+            telemetry.log().add(String.format(Locale.US, "HIVE_FAR_TAGS_%s_INCHES = %.1f",
+                    farUp ? "UP" : "DOWN", recorder.getFarAverage()));
+            telemetry.log().add(String.format(Locale.US, "HIVE_AUDIENCE_TAGS_%s_INCHES = %.1f  (spread %.1f)",
+                    farUp ? "DOWN" : "UP", recorder.getAudienceAverage(), recorder.getSpreadInches()));
+            recorder = null;
+        }
+    }
+
+    private void countFrames(double now) {
+        if (now - secondStarted >= 1) {
+            framesPerSecond = framesThisSecond;
+            framesThisSecond = 0;
+            secondStarted = now;
+        }
+    }
+
+    private void logStateChange(double now) {
+        if (tracker.getState() != lastState) {
+            lastState = tracker.getState();
+            telemetry.log().add(String.format(Locale.US, "%.1f s  %s  (tips %d)",
+                    now, lastState, tracker.getTipCount()));
+        }
+    }
+
+    private void show(double now, List<TagSighting> tags) {
+        telemetry.addData("Alliance", blueAlliance ? "BLUE" : "RED");
+        telemetry.addData("HIVE", tracker.getState());
+        telemetry.addData("Raised CELL", "%s%s", tracker.getRaisedCell(),
+                tracker.isRaisedCellConfirmed() ? "" : " (assumed, not seen yet)");
+        telemetry.addData("Tips", tracker.getTipCount());
+        telemetry.addData("Far tags height", "%.1f in  (up %.1f, down %.1f)",
+                tracker.getFarHeightInches(),
+                AutoConstants.HIVE_FAR_TAGS_UP_INCHES, AutoConstants.HIVE_FAR_TAGS_DOWN_INCHES);
+        telemetry.addData("Audience tags height", "%.1f in  (up %.1f, down %.1f)",
+                tracker.getAudienceHeightInches(),
+                AutoConstants.HIVE_AUDIENCE_TAGS_UP_INCHES, AutoConstants.HIVE_AUDIENCE_TAGS_DOWN_INCHES);
+
+        for (TagSighting tag : tags) {
+            boolean ours = HiveCell.ofTag(tag.id, blueAlliance) != null;
+            telemetry.addData("Tag " + tag.id + (ours ? "" : " (not ours)"),
+                    "height %.1f, forward %.1f, left %.1f in",
+                    tag.heightInches, tag.forwardInches, tag.leftInches);
+        }
+        if (limelight.getTagsWithout3D() > 0) {
+            telemetry.addLine("TAG SEEN BUT NO 3D POSITION: turn on Full 3D in the pipeline");
+        }
+
+        telemetry.addData("Frame", "age %.0f ms, %d per second, %d matching, %d rejected",
+                limelight.getFrameAgeSeconds() * 1000, framesPerSecond,
+                tracker.getMatchingFrames(), tracker.getRejectedCount());
+        telemetry.addData("Limelight", "%s, pipeline %d",
+                limelight.isConnected() ? "connected" : "NOT CONNECTED", limelight.getPipelineIndex());
+
+        telemetry.addLine(recorder == null
+                ? "A = record with FAR up, Y = record with AUDIENCE up, dpad up = tips to 0"
+                : "Recording " + recorder.getFrames() + " of " + CALIBRATION_FRAMES + ", hold still");
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        limelight.stop();
     }
 }
