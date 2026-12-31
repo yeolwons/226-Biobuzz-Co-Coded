@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.archived.auto.test;
 
 import com.acmerobotics.roadrunner.Pose2d;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.archived.auto.AutoPaths;
@@ -9,6 +10,7 @@ import org.firstinspires.ftc.teamcode.archived.auto.roadrunner.MecanumDrive;
 import org.firstinspires.ftc.teamcode.robot.subsystems.pinpoint.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.subsystems.turret.Turret;
 
+@Disabled
 @Autonomous(name = "TestPoseStorage", group = "Test")
 public class TestPoseStorage extends LinearOpMode {
     Pose2d startPose = AutoPaths.getPose(AutoPaths.SOLO_START_POSE, AutoPaths.Alliance.RED);

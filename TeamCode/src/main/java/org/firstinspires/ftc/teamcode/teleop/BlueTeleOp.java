@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.robot.Constants;
 import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.robot.utils.MatchCheck;
 
 @Config
 @TeleOp(name = "BlueTeleOp", group = "!TeleOp")
@@ -22,6 +23,7 @@ public class BlueTeleOp extends OpMode {
     @Override
     public void init() {
         robot = new Robot(hardwareMap, gamepad1, Constants.AllianceColor.BLUE);
+        MatchCheck.warnIfDashboardOn(telemetry);
 
         // dashboard = FtcDashboard.getInstance();
     }

@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.robot.subsystems.pinpoint.PoseStorage;
 import org.firstinspires.ftc.teamcode.robot.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.robot.subsystems.transfer.Transfer;
 import org.firstinspires.ftc.teamcode.robot.subsystems.turret.Turret;
+import org.firstinspires.ftc.teamcode.robot.utils.MatchCheck;
 
 import java.util.Locale;
 
@@ -165,6 +166,8 @@ public class ThreeTipAuto extends OpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(paths.start);
         follower.update();
+
+        MatchCheck.warnIfDashboardOn(telemetry);
     }
 
     @Override
