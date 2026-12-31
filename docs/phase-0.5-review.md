@@ -1,6 +1,6 @@
 # Phase 0.5 review: checks and camera plan
 
-Nothing here has run on the robot. Positions are inches in the Pedro frame (0 to 144, audience wall at y = 0, blue wall at x = 144). Robot sizes are from the CAD report: **CAD, verify on robot**. None of them were added to the constants file.
+Nothing here has run on the robot. Positions are inches in the Pedro frame (0 to 144, audience wall at y = 0, blue wall at x = 144). Robot sizes are from the CAD report: **CAD, verify on robot**. They are in `robot/Constants.java`, added after this review with the team's OK. No code uses them yet.
 
 "Far CELL" is the blue CELL away from the audience (tags 42-45). "Audience CELL" is the blue one near the audience (tags 38-41).
 
