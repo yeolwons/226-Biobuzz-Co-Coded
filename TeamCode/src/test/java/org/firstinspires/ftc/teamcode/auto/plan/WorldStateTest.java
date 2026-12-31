@@ -111,7 +111,9 @@ public class WorldStateTest {
 
     @Test
     public void redIsTurnedToMatchBlue() {
-        WorldState red = new WorldState(false, new PlannerSettings());
+        PlannerSettings settings = new PlannerSettings();
+        settings.route = Route.BACKUP;
+        WorldState red = new WorldState(false, settings);
         assertEquals(Field.OURS.sizeInches - 101, red.getX(), 0.001);
         assertEquals(Field.OURS.sizeInches - 135, red.getY(), 0.001);
         assertEquals(101, red.getBlueViewX(), 0.001);

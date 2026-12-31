@@ -14,6 +14,10 @@ public class TravelTimes {
     public double flowerPickupSeconds = AutoConstants.EST_FLOWER_PICKUP_SECONDS;
     public double readyToShootSeconds = AutoConstants.EST_READY_TO_SHOOT_SECONDS;
     public double secondsPerBall = AutoConstants.EST_SECONDS_PER_BALL;
+    public double rowPickupSeconds = AutoConstants.EST_ROW_PICKUP_SECONDS;
+    public double armSeconds = AutoConstants.EST_ARM_SECONDS;
+    /** A later upgrade, not built. Best case: shooting then costs no time at all. */
+    public boolean shootsWhileDriving = false;
 
     /** 1 is normal. 0.8 means every drive takes 20% less time. For trying out "what if". */
     public double drivingFactor = 1;
@@ -51,13 +55,24 @@ public class TravelTimes {
         return seconds * drivingFactor;
     }
 
-    /** Time at the source: sitting at a FLOWER, or driving along a row of balls. */
-    public double pickupSeconds(Source source) {
-        return source.isFlower() ? flowerPickupSeconds : driveSeconds(source.from, source.to);
+    /** Time at the source: sitting at a FLOWER, or driving along or into a row of balls. */
+    public double pickupSeconds(Route route, Source source) {
+        if (source.isFlower()) return flowerPickupSeconds + armWaitSeconds(route);
+        if (route.from(source) == route.to(source)) return rowPickupSeconds;
+        return driveSeconds(route.from(source), route.to(source));
+    }
+
+    /**
+     * BACKUP stops in front of the FLOWER while the arm goes down. FAST lowers it on the straight
+     * drive in, so it only waits if the arm is slower than that drive.
+     */
+    private double armWaitSeconds(Route route) {
+        return route == Route.FAST ? Math.max(0, armSeconds - AutoConstants.EST_FAST_DRIVE_IN_SECONDS) : armSeconds;
     }
 
     /** Settle, aim and fire. */
     public double shootSeconds(int balls) {
+        if (shootsWhileDriving) return 0;
         return readyToShootSeconds + balls * secondsPerBall;
     }
 }

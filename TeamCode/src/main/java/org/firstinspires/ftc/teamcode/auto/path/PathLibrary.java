@@ -3,44 +3,25 @@ package org.firstinspires.ftc.teamcode.auto.path;
 import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.pedropathing.paths.curves.Curve;
-import com.pedropathing.paths.interpolator.Interpolator;
-import com.pedropathing.paths.interpolator.PiecewiseInterpolator;
 
-import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
-import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
-
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import static org.firstinspires.ftc.teamcode.auto.plan.Place.*;
 
 /**
- * Every path the planner can ask for, built once during init.
+ * Every path for the BACKUP route, built once during init. PathLibraryTest checks them all for
+ * collisions, for both alliances. The numbers are for blue; PathSet turns them for red.
  *
- * All numbers here are for BLUE. toField() turns them 180 degrees for red, so there is only one
- * set of waypoints. PathLibraryTest checks every path for collisions, for both alliances.
- *
- * On the paths that pass the HIVE, the robot turns to face it so the front camera can see which
- * CELL is up.
+ * On the paths that pass the HIVE the robot turns to face it. That was for a camera on the front.
+ * It is on the turret now, so this isn't needed, but it does no harm.
  */
-public class PathLibrary {
-    private static final double ALREADY_THERE_INCHES = 0.5;
+public class PathLibrary extends PathSet {
     /** Next to a wall, drive this far before starting to turn, or stop turning this far before. */
     private static final double CLEAR_OF_WALL_INCHES = 8;
 
-    private final boolean blueAlliance;
-    private final Field field;
-    private final Map<String, Path> paths = new LinkedHashMap<>();
-    private final Map<String, Double> seconds = new HashMap<>();
-
     public PathLibrary(boolean blueAlliance, Field field) {
-        this.blueAlliance = blueAlliance;
-        this.field = field;
+        super(blueAlliance, field);
 
         // ----- Picking up -----
         // Straight, so the arm can be down. The robot drives these forward.
@@ -98,66 +79,6 @@ public class PathLibrary {
         curve(PARTNER_END, PARK);
     }
 
-    /** The path between two places. Null if we're already there, or if we didn't build one. */
-    public Path get(Place from, Place to) {
-        return paths.get(name(from, to));
-    }
-
-    /** Tells the planner how long each of these paths should take. */
-    public void giveTimesTo(TravelTimes times) {
-        for (Place from : Place.values()) {
-            for (Place to : Place.values()) {
-                Double toThere = seconds.get(name(from, to.approach() == null ? to : to.approach()));
-                if (toThere == null) continue;
-
-                double straightIn = to.approach() == null ? 0 : seconds.get(name(to.approach(), to));
-                times.setPathSeconds(from, to, toThere + straightIn);
-            }
-        }
-    }
-
-    /** Every path by name, for tests and timing. */
-    public Map<String, Path> all() {
-        return Collections.unmodifiableMap(paths);
-    }
-
-    public static String name(Place from, Place to) {
-        return from + " -> " + to;
-    }
-
-    /** Give up on this path after this long. Longer paths get more time. */
-    public double timeoutSeconds(Place from, Place to) {
-        return seconds.get(name(from, to)) * AutoConstants.PATH_TIMEOUT_TIMES_ESTIMATE
-                + AutoConstants.PATH_TIMEOUT_EXTRA_SECONDS;
-    }
-
-    /**
-     * A straight line from wherever we are, or null if we're already there. Only for recovering
-     * from an unexpected position: it is NOT checked for collisions.
-     */
-    public Path buildLive(Pose current, Place to) {
-        Pose end = pose(to);
-        if (current.distance(end) < ALREADY_THERE_INCHES) return null; // Pedro can't make a 0 in line
-        return Paths.line(current, end).linear(current, end);
-    }
-
-    /** A place on the real field, for our alliance. */
-    public Pose pose(Place place) {
-        return toField(place.blueX, place.blueY, place.blueHeadingDegrees);
-    }
-
-    /** Red is blue turned 180 degrees around the middle of the field. */
-    private Pose toField(double blueX, double blueY, double blueHeadingDegrees) {
-        double heading = Math.toRadians(blueHeadingDegrees);
-        return blueAlliance
-                ? new Pose(blueX, blueY, heading)
-                : new Pose(field.turn(blueX), field.turn(blueY), heading + Math.PI);
-    }
-
-    private Pose at(double blueX, double blueY) {
-        return toField(blueX, blueY, 0);
-    }
-
     /** A curve that turns evenly from the first heading to the last. With no at() points it's straight. */
     private void curve(Place from, Place to, Pose... controls) {
         Pose start = pose(leavingFrom(from));
@@ -169,8 +90,8 @@ public class PathLibrary {
         double turnFrom = isBesideWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
         double turnUntil = isBesideWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
 
-        save(from, to, turnBetween(path, turnFrom, turnUntil, start.heading(), pose(to).heading(),
-                Interpolator.linear(start, pose(to))));
+        save(from, to, path.heading(Headings.turn(
+                start.heading(), Headings.turnBetween(from, to), turnFrom, turnUntil)));
     }
 
     /** A curve that turns to face the HIVE, keeps facing it, then turns to the final heading. */
@@ -182,24 +103,8 @@ public class PathLibrary {
         double turnFrom = isBesideWall(from) ? CLEAR_OF_WALL_INCHES / path.curve.length() : 0;
         double turnUntil = isBesideWall(to) ? 1 - CLEAR_OF_WALL_INCHES / path.curve.length() : 1;
 
-        PiecewiseInterpolator heading = Interpolator.piecewise();
-        if (turnFrom > 0) heading.until(turnFrom, Interpolator.constant(start));
-        heading.until(lookFrom, Interpolator.linear(start.heading(), headingToward(hive, path.curve, lookFrom)));
-        heading.until(lookUntil, Interpolator.facingPoint(hive));
-        heading.until(turnUntil, Interpolator.linear(
-                headingToward(hive, path.curve, lookUntil), pose(to).heading()));
-        if (turnUntil < 1) heading.until(1, Interpolator.constant(pose(to)));
-        save(from, to, path.heading(heading));
-    }
-
-    /** Holds the first heading, turns, then holds the last heading. */
-    private static Path turnBetween(Path path, double turnFrom, double turnUntil,
-                                    double firstHeading, double lastHeading, Interpolator turn) {
-        PiecewiseInterpolator heading = Interpolator.piecewise();
-        if (turnFrom > 0) heading.until(turnFrom, Interpolator.constant(firstHeading));
-        heading.until(turnUntil, turn);
-        if (turnUntil < 1) heading.until(1, Interpolator.constant(lastHeading));
-        return path.heading(heading);
+        save(from, to, path.heading(Headings.turnLookTurn(start.heading(), pose(to).heading(), hive,
+                turnFrom, lookFrom, lookUntil, turnUntil)));
     }
 
     /** We're right next to a wall here, so turning would scrape it. */
@@ -228,11 +133,6 @@ public class PathLibrary {
             Pose flower = pose(from);
             path = Paths.path(Paths.line(flower, pose(from.approach())).constant(flower), path);
         }
-        paths.put(name(from, to), path);
-        seconds.put(name(from, to), PathTimer.seconds(path));
-    }
-
-    private static double headingToward(Pose target, Curve curve, double partDone) {
-        return target.toVector2D().minus(curve.get(curve.parameter(partDone))).theta();
+        add(from, to, path);
     }
 }

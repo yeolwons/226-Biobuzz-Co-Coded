@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
-import org.firstinspires.ftc.teamcode.auto.path.PathLibrary;
+import org.firstinspires.ftc.teamcode.auto.path.PathSet;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Camera;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Result;
 import org.firstinspires.ftc.teamcode.auto.plan.MatchSimulator.Setup;
@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -28,7 +29,11 @@ import java.util.Random;
  */
 public class MatchSimulatorTest {
     private static final int RANDOM_MATCHES = 1000;
-    private static final PathLibrary PATHS = new PathLibrary(true, Field.OURS);
+    private static final Map<Route, PathSet> PATHS = new EnumMap<>(Route.class);
+
+    static {
+        for (Route route : Route.values()) PATHS.put(route, PathSet.forRoute(route, true, Field.OURS));
+    }
 
     /** Change this to change a setup in one line. */
     private interface Change {
@@ -37,7 +42,7 @@ public class MatchSimulatorTest {
 
     private static Setup planned() {
         Setup setup = new Setup();
-        PATHS.giveTimesTo(setup.times);
+        for (PathSet paths : PATHS.values()) paths.giveTimesTo(setup.times);
         return setup;
     }
 
@@ -57,7 +62,8 @@ public class MatchSimulatorTest {
         for (Place[] drive : result.drives) {
             Place to = drive[1].approach() == null ? drive[1] : drive[1].approach();
             boolean samePlace = drive[0].blueX == to.blueX && drive[0].blueY == to.blueY;
-            assertTrue("no path from " + drive[0] + " to " + to, samePlace || PATHS.get(drive[0], to) != null);
+            assertTrue("no path from " + drive[0] + " to " + to,
+                    samePlace || PATHS.get(setup.settings.route).get(drive[0], to) != null);
         }
         return result;
     }
@@ -179,6 +185,8 @@ public class MatchSimulatorTest {
         for (int i = 0; i < 4800; i++) {
             Random random = new Random(i);
             Setup setup = randomMatch(i, 0.3 + 0.7 * random.nextDouble());
+            setup.settings.route = i % 2 == 0 ? Route.FAST : Route.BACKUP;
+            setup.settings.shootFromCorners = random.nextBoolean();
             setup.settings.sourceOrder = orders.get(i % 24);
             setup.settings.partnerMode = PartnerMode.values()[random.nextInt(3)];
             setup.settings.saveExtraBalls = random.nextInt(4) == 0;

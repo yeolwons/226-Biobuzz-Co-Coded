@@ -6,10 +6,16 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 import org.junit.Test;
 
-/** One test for each rule in Planner.decide(). */
+/** One test for each rule in Planner.decide(). They use the BACKUP route unless they say FAST. */
 public class PlannerTest {
-    private final PlannerSettings settings = new PlannerSettings();
+    private final PlannerSettings settings = backup();
     private WorldState world = new WorldState(true, settings);
+
+    private static PlannerSettings backup() {
+        PlannerSettings settings = new PlannerSettings();
+        settings.route = Route.BACKUP;
+        return settings;
+    }
 
     private Decision decide() {
         return new Planner(settings, new TravelTimes()).decide(world);

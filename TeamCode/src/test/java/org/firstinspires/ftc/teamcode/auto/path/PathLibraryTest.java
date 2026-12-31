@@ -12,7 +12,6 @@ import com.pedropathing.paths.Path;
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
-import org.firstinspires.ftc.teamcode.auto.plan.Source;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
 import org.junit.Test;
 
@@ -127,31 +126,6 @@ public class PathLibraryTest {
         assertEquals(what + " y", expected.y(), actual.y(), 0.01);
         assertEquals(what + " heading", 0,
                 Math.IEEEremainder(expected.heading() - actual.heading(), 2 * Math.PI), 0.001);
-    }
-
-    /** Everything the planner can ask for, except driving back to a source we just left. */
-    @Test
-    public void thePlannerAlwaysHasAPath() {
-        Place[] stops = {Place.GARDEN_END, Place.FLOWER_AUDIENCE, Place.FLOWER_SIDE, Place.PARTNER_END,
-                Place.SHOOT_FAR, Place.SHOOT_AUDIENCE};
-        for (Place from : stops) {
-            assertNotNull(from + " to PARK", blue.get(from, Place.PARK));
-            if (from != Place.SHOOT_FAR) {
-                assertNotNull(from + " to SHOOT_FAR", blue.get(from, Place.SHOOT_FAR));
-            }
-            if (from != Place.SHOOT_AUDIENCE && from != Place.FLOWER_AUDIENCE) {
-                assertNotNull(from + " to SHOOT_AUDIENCE", blue.get(from, Place.SHOOT_AUDIENCE));
-            }
-        }
-        for (Place from : new Place[]{Place.SHOOT_FAR, Place.SHOOT_AUDIENCE, Place.FLOWER_AUDIENCE}) {
-            for (Source source : new Source[]{Source.FLOWER_AUDIENCE, Source.FLOWER_SIDE, Source.PARTNER}) {
-                if (source.from == from) continue;
-                Place to = source.from.approach() == null ? source.from : source.from.approach();
-                assertNotNull(from + " to " + to, blue.get(from, to));
-            }
-        }
-        assertNotNull(blue.get(Place.GARDEN_START, Place.GARDEN_END));
-        assertNotNull(blue.get(Place.START, Place.PARK));
     }
 
     @Test

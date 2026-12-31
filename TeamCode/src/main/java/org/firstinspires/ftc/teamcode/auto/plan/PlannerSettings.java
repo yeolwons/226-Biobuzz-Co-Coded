@@ -9,8 +9,12 @@ public class PlannerSettings {
     public PartnerMode partnerMode = PartnerMode.DROPS;
     /** Only for SHOOTS: when their 4 balls should all be in. Agree this with the partner. */
     public double partnerShotsDoneSeconds = AutoConstants.PLAN_PARTNER_SHOTS_DONE_SECONDS;
-    /** First choice first. Change the default order in AutoConstants. */
-    public Source[] sourceOrder = AutoConstants.PLAN_SOURCE_ORDER;
+    /** Which spots and paths to use. */
+    public Route route = Route.FAST;
+    /** First choice first. null = the route's own order. */
+    public Source[] sourceOrder = null;
+    /** FAST only. See Route.shootingSpots(). */
+    public boolean shootFromCorners = true;
     /** Go and shoot once we hold this many, even if it won't finish the tip. */
     public int shootWhenHolding = AutoConstants.PLAN_SHOOT_WHEN_HOLDING;
     /**
@@ -18,4 +22,8 @@ public class PlannerSettings {
      * False: always shoot everything we hold.
      */
     public boolean saveExtraBalls = false;
+
+    Source[] order() {
+        return sourceOrder != null ? sourceOrder : route.order;
+    }
 }

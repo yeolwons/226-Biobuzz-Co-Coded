@@ -25,8 +25,8 @@ public class Decision {
         this.reason = reason;
     }
 
-    static Decision collect(Source source, int balls, String reason) {
-        return new Decision(Task.COLLECT, source, source.from, balls, 0, reason);
+    static Decision collect(Source source, Place place, int balls, String reason) {
+        return new Decision(Task.COLLECT, source, place, balls, 0, reason);
     }
 
     static Decision shoot(Place place, int balls, String reason) {
@@ -37,8 +37,8 @@ public class Decision {
         return new Decision(Task.WAIT, null, null, 0, 0, reason);
     }
 
-    static Decision park(String reason) {
-        return new Decision(Task.PARK, null, Place.PARK, 0, 0, reason);
+    static Decision park(Place place, String reason) {
+        return new Decision(Task.PARK, null, place, 0, 0, reason);
     }
 
     @Override

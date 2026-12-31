@@ -50,7 +50,7 @@ public class WorldState {
         }
         partnerShotsCounted = settings.partnerMode != PartnerMode.SHOOTS;
         partnerShotsDoneSeconds = settings.partnerShotsDoneSeconds;
-        setBlueViewPosition(Place.START.blueX, Place.START.blueY);
+        setBlueViewPosition(settings.route.start.blueX, settings.route.start.blueY);
     }
 
     // ----- Updates: call these as things happen -----

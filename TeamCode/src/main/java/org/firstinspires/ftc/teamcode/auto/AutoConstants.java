@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import org.firstinspires.ftc.teamcode.auto.plan.Source;
-
 /** Every number you may need to tune for auto. Units are in the names. */
 public class AutoConstants {
     // Ready to shoot: turret, shooter and hood must all be ready at the same moment.
@@ -90,11 +88,12 @@ public class AutoConstants {
     // official walls as 143.3 in on the OUTSIDE, so the inside can't be 144.
     public static final double FIELD_SIZE_INCHES = 141.5;
 
+    // ----- Fast route -----
+    // Path 1: true drives under the HIVE like the route file, false goes around it. Both are
+    // ESTIMATED at 3.2 s. Around stays clear of the HIVE's legs and of the balls that spill.
+    public static final boolean FAST_DRIVE_UNDER_HIVE = false;
+
     // ----- Planner -----
-    // First choice first.
-    public static final Source[] PLAN_SOURCE_ORDER = {
-            Source.GARDEN, Source.FLOWER_AUDIENCE, Source.FLOWER_SIDE, Source.PARTNER
-    };
     // Go and shoot once we hold this many. 3 did better than 4 in the simulator, because going
     // back for one more ball costs more time than it is worth.
     public static final int PLAN_SHOOT_WHEN_HOLDING = 3;
@@ -102,6 +101,8 @@ public class AutoConstants {
     public static final int PLAN_MIN_PICKUP = 2;
     // When a partner who shoots should be finished. Agree this with them before the match.
     public static final double PLAN_PARTNER_SHOTS_DONE_SECONDS = 8;
+    // Once we have this many tips, only go for another if there is time to finish it. Otherwise park.
+    public static final int PLAN_SAFE_TIPS = 2;
     public static final double PARK_MARGIN_SECONDS = 1.0;
     public static final double AT_PLACE_INCHES = 4.0;
 
@@ -129,6 +130,9 @@ public class AutoConstants {
     public static final double EST_TURN_DEGREES_PER_SECOND = 180;
     public static final double EST_PATH_DETOUR = 1.1; // real paths are longer than straight lines
     public static final double EST_FLOWER_PICKUP_SECONDS = 2.0; // the wait ThreeTipAuto uses today
+    public static final double EST_ROW_PICKUP_SECONDS = 0.3; // after driving into a group of balls
+    public static final double EST_ARM_SECONDS = 0.5; // flower arm, all the way up or down
+    public static final double EST_FAST_DRIVE_IN_SECONDS = 0.5; // last 9 in into a FLOWER, slowing down
     public static final double EST_READY_TO_SHOOT_SECONDS = 0.5; // settle and aim
     public static final double EST_FIRST_SPIN_UP_SECONDS = 1.5; // extra before the first shot
     public static final double EST_SECONDS_PER_BALL = 0.375; // 4 balls in the 1.5 s used today

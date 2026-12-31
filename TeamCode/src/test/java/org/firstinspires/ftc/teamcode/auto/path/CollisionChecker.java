@@ -14,6 +14,9 @@ class CollisionChecker {
     // FLOWER: 2.4 in from center to flat side in the official drawing, so 2.8 to a corner.
     private static final double FLOWER_RADIUS = 2.8;
 
+    /** Touching a wall is fine where it's allowed. Going farther than this through it never is. */
+    private static final double THROUGH_WALL_INCHES = 0.15;
+
     /** Which rule to use for the HIVE. */
     enum HiveRule {
         /** Nothing may go between the bars. */
@@ -48,17 +51,29 @@ class CollisionChecker {
         final double touchingUntil;
         /** Our side may touch a wall, but only while we're parallel to it. */
         final boolean besideWall;
+        /** The same two for the end of the path: the arm is out, and may touch, for this many last inches. */
+        double outForLast = 0;
+        double touchingForLast = 0;
 
         Contact(double outUntil, double touchingUntil, boolean besideWall) {
             this.outUntil = outUntil;
             this.touchingUntil = touchingUntil;
             this.besideWall = besideWall;
         }
+
+        Contact atTheEnd(double outForLast, double touchingForLast) {
+            this.outForLast = outForLast;
+            this.touchingForLast = touchingForLast;
+            return this;
+        }
     }
 
     static Closest[] check(Path path, boolean blueAlliance, Field field, Contact contact, HiveRule hiveRule) {
         Closest[] closest = new Closest[Obstacle.values().length];
         for (Obstacle obstacle : Obstacle.values()) closest[obstacle.ordinal()] = new Closest(obstacle);
+
+        double length = 0;
+        for (int i = 0; i < 200; i++) length += path.get(i / 200.0).distance(path.get((i + 1) / 200.0));
 
         double driven = 0;
         Pose last = null;
@@ -67,13 +82,16 @@ class CollisionChecker {
             if (last != null) driven += last.distance(pose);
             last = pose;
 
+            boolean armOut = driven < contact.outUntil || length - driven < contact.outForLast;
+            boolean touching = driven < contact.touchingUntil || length - driven < contact.touchingForLast;
+
             // The robot's body must always keep clear of the walls. At a FLOWER, both may touch it.
             boolean parallel = Math.abs(Math.sin(2 * pose.heading())) < 0.02;
             checkOutline(pose, Constants.CENTER_TO_FRONT_INCHES, contact.besideWall && parallel,
-                    driven < contact.touchingUntil, field, hiveRule, closest);
-            if (driven < contact.outUntil) {
-                checkOutline(pose, Constants.CENTER_TO_FRONT_FLOWER_OUT_INCHES, driven < contact.touchingUntil,
-                        driven < contact.touchingUntil, field, hiveRule, closest);
+                    touching, field, hiveRule, closest);
+            if (armOut) {
+                checkOutline(pose, Constants.CENTER_TO_FRONT_FLOWER_OUT_INCHES, touching, touching,
+                        field, hiveRule, closest);
             }
         }
         return closest;
@@ -111,9 +129,10 @@ class CollisionChecker {
         keepSmallest(closest, Obstacle.HIVE, pose, hiveRule == HiveRule.DRIVE_UNDER
                 ? HiveFrame.distance(x, y, field) : HiveFrame.distanceToSolidBlock(x, y, field));
         keepSmallest(closest, Obstacle.OPPONENT_SIDE, pose, x - field.centerInches);
-        if (!mayTouchWall) {
-            keepSmallest(closest, Obstacle.WALL, pose,
-                    Math.min(Math.min(x, y), Math.min(field.sizeInches - x, field.sizeInches - y)));
+        double toWall = Math.min(Math.min(x, y), Math.min(field.sizeInches - x, field.sizeInches - y));
+        boolean arm = forward > Constants.CENTER_TO_FRONT_INCHES; // it folds up against the wall
+        if (!mayTouchWall || (!arm && toWall < -THROUGH_WALL_INCHES)) {
+            keepSmallest(closest, Obstacle.WALL, pose, toWall);
         }
         if (mayTouchFlower) return;
         double[][] flowers = {

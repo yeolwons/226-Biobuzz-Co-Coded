@@ -93,8 +93,8 @@ public class MatchSimulator {
     private double time = 0;
 
     // The truth, in blue view
-    private double x = Place.START.blueX;
-    private double y = Place.START.blueY;
+    private double x;
+    private double y;
     private int held = 4;
     private HiveCell raised = HiveCell.FAR;
     private double load = AutoConstants.STARTING_NECTAR * AutoConstants.NECTAR_LOAD;
@@ -103,7 +103,7 @@ public class MatchSimulator {
     private int partnerShotsLeft;
     private boolean spunUp = false;
     private boolean cutShort = false;
-    private Place drivingFrom = Place.START;
+    private Place drivingFrom;
     private HiveState lastView = HiveState.UNKNOWN;
     private double viewStarted = 0;
     private HiveState trackerSays = HiveState.UNKNOWN;
@@ -111,6 +111,9 @@ public class MatchSimulator {
     public MatchSimulator(Setup setup) {
         this.setup = setup;
         random = new Random(setup.seed);
+        x = route().start.blueX;
+        y = route().start.blueY;
+        drivingFrom = route().start;
         planner = new Planner(setup.settings, setup.times);
         world = new WorldState(setup.blueAlliance, setup.settings);
         partnerShotsLeft = setup.settings.partnerMode == PartnerMode.SHOOTS ? 4 : 0;
@@ -143,21 +146,25 @@ public class MatchSimulator {
         return result;
     }
 
+    private Route route() {
+        return setup.settings.route;
+    }
+
     // ----- Robot -----
 
     private void collect(Decision decision) {
         Source source = decision.source;
-        if (!drive(source.from)) return;
+        if (!drive(route().from(source))) return;
 
         // Without a counter the intake can't stop at 4, so it takes everything there.
         int there = setup.trueBalls.get(source);
         int got = setup.countsBalls ? Math.min(decision.ballsToPickUp, there) : there;
-        double seconds = setup.times.pickupSeconds(source) * setup.pickupTimeFactor;
+        double seconds = setup.times.pickupSeconds(route(), source) * setup.pickupTimeFactor;
 
-        if (source.isFlower()) {
+        if (route().from(source) == route().to(source)) {
             if (!pause(seconds)) return;
         } else {
-            if (!driveFor(source.to, seconds)) return;
+            if (!driveFor(route().to(source), seconds)) return;
         }
 
         held += got;
@@ -209,8 +216,8 @@ public class MatchSimulator {
     }
 
     private void park() {
-        double seconds = setup.times.driveSeconds(x, y, Place.PARK) * setup.driveTimeFactor;
-        driveFor(Place.PARK, seconds, false);
+        double seconds = setup.times.driveSeconds(x, y, route().park) * setup.driveTimeFactor;
+        driveFor(route().park, seconds, false);
         result.parked = time <= AutoConstants.AUTO_SECONDS;
         result.parkedAtSeconds = time;
     }
