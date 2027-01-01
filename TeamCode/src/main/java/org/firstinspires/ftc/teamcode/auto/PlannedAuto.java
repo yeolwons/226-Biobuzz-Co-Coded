@@ -31,6 +31,7 @@ public abstract class PlannedAuto extends OpMode {
     private MatchLog log;
     private double batteryVolts;
     private double nextBatteryCheck = 0;
+    private boolean positionChecked = false;
 
     /** The most tips this auto may go for. */
     protected abstract int mostTips();
@@ -55,7 +56,8 @@ public abstract class PlannedAuto extends OpMode {
         telemetry.addLine("dpad: up/down to pick, left/right to change");
         for (String line : menu.getLines()) telemetry.addLine(line);
         telemetry.addLine();
-        telemetry.addData("Limelight", "%s, sees HIVE: %s", robot.hive.getStatus(), robot.hiveState());
+        telemetry.addData("Limelight", robot.hive.getStatus());
+        telemetry.addData("Camera", menu.getCameraCheck(robot.hiveState()));
         telemetry.addData("Battery", "%.1f V", robot.shooter.getBatteryVoltage());
         MatchCheck.addDashboardWarning(telemetry);
         telemetry.addLine("Turret straight ahead? Arm up? 4 balls in?");
@@ -86,6 +88,7 @@ public abstract class PlannedAuto extends OpMode {
 
     @Override
     public void start() {
+        resetRuntime(); // first, so our 30 s start when AUTO does
         PlannerSettings settings = menu.getSettings();
         adjust(settings);
         TravelTimes times = new TravelTimes();
@@ -97,13 +100,24 @@ public abstract class PlannedAuto extends OpMode {
             log.event(message);
         });
         robot.startMatch(menu.isBlueAlliance(), startPose());
-        resetRuntime();
     }
 
     @Override
     public void loop() {
+        try {
+            runAuto();
+        } catch (RuntimeException crash) {
+            // The SDK doesn't call stop() after a crash, and this is the log we need most.
+            log.event(String.format(Locale.US, "%.2f CRASHED: %s", getRuntime(), crash));
+            saveLog();
+            throw crash;
+        }
+    }
+
+    private void runAuto() {
         double seconds = getRuntime();
         robot.update(seconds);
+        if (!knowsWhereItIs(seconds)) return;
         executor.update(seconds);
 
         if (seconds >= nextBatteryCheck) { // reading it is slow, so not every loop
@@ -120,11 +134,26 @@ public abstract class PlannedAuto extends OpMode {
         telemetry.update();
     }
 
+    /** The Pinpoint may need a moment to take over the start position. Don't drive before it has. */
+    private boolean knowsWhereItIs(double seconds) {
+        if (positionChecked) return true;
+        boolean right = robot.pose().distance(startPose()) < AutoConstants.AT_PLACE_INCHES;
+        if (!right && seconds < AutoConstants.POSITION_CHECK_SECONDS) {
+            robot.follower.setPose(startPose());
+            return false;
+        }
+        if (!right) log.event(String.format(Locale.US, "%.2f THE PINPOINT DIDN'T TAKE THE START POSITION", seconds));
+        positionChecked = true;
+        return true;
+    }
+
     @Override
     public void stop() {
         if (robot != null) robot.stop();
-        if (log == null) return;
+        if (log != null) saveLog();
+    }
 
+    private void saveLog() {
         String time = new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date());
         telemetry.log().add(log.save(new File(AppUtil.ROBOT_DATA_DIR, "auto-logs"), "auto-" + time + ".csv"));
         telemetry.update();

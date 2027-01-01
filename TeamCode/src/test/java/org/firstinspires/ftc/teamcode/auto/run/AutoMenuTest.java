@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 import org.firstinspires.ftc.teamcode.auto.plan.PartnerMode;
 import org.firstinspires.ftc.teamcode.auto.plan.Route;
 import org.junit.Test;
@@ -45,5 +46,15 @@ public class AutoMenuTest {
         assertTrue(menu.getLines().get(1).contains("far wall"));
         menu.right(); // red
         assertTrue(menu.getLines().get(1).contains("audience wall"));
+    }
+
+    @Test
+    public void warnsWhenTheCameraSeesTheWrongThing() {
+        AutoMenu menu = new AutoMenu(1);
+        assertTrue(menu.getCameraCheck(HiveState.FAR_UP).startsWith("OK"));
+        assertTrue(menu.getCameraCheck(HiveState.AUDIENCE_UP).contains("WRONG"));
+        assertTrue(menu.getCameraCheck(HiveState.SWINGING).contains("WRONG"));
+        menu.right(); // red starts the other way
+        assertTrue(menu.getCameraCheck(HiveState.AUDIENCE_UP).startsWith("OK"));
     }
 }

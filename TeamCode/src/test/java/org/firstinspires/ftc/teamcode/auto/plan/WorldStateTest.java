@@ -74,6 +74,7 @@ public class WorldStateTest {
 
     @Test
     public void swingingThenLosingTheTagsIsATip() {
+        world.update(0.1, HiveState.FAR_UP); // the camera works
         shoot(2);
         world.update(2, HiveState.SWINGING);
         world.update(2.2, HiveState.UNKNOWN);
@@ -84,6 +85,7 @@ public class WorldStateTest {
 
     @Test
     public void aWrongGuessIsTakenBack() {
+        world.update(0.1, HiveState.FAR_UP); // the camera works
         shoot(3);
         world.update(5, HiveState.UNKNOWN);
         assertEquals(1, world.getTips());
@@ -146,6 +148,7 @@ public class WorldStateTest {
 
     @Test
     public void takingBackAGuessRestoresTheLoad() {
+        world.update(0.1, HiveState.FAR_UP); // the camera works
         shoot(1); // load 6, so close enough for a swing to count
         world.update(1, HiveState.SWINGING);
         world.update(2, HiveState.UNKNOWN);
@@ -166,5 +169,59 @@ public class WorldStateTest {
         shared.update(8.1, HiveState.UNKNOWN);
         shared.update(8.2, HiveState.UNKNOWN);
         assertEquals("their 4, counted once", 4, shared.getBallsToTip());
+    }
+
+    // ----- Found in the Phase 5 review: a camera that reads wrong -----
+
+    @Test
+    public void ignoresACameraThatShowsTheWrongCellBeforeAnyShot() {
+        world.update(0.3, HiveState.AUDIENCE_UP);
+        assertEquals("nobody has shot yet, so that can't be a tip", 0, world.getTips());
+        assertEquals(HiveState.UNKNOWN, world.getHiveState());
+        assertTrue(world.getCameraProblem() != null);
+
+        shoot(4);
+        world.update(1, HiveState.AUDIENCE_UP);
+        assertEquals("still ignored", 0, world.getTips());
+        world.update(3, HiveState.AUDIENCE_UP);
+        assertEquals("goes by the shots instead", 1, world.getTips());
+    }
+
+    @Test
+    public void ignoresACameraThatSaysItMovesBeforeAnyShot() {
+        world.update(0.1, HiveState.SWINGING);
+        assertEquals("doesn't hold our fire", HiveState.UNKNOWN, world.getHiveState());
+        world.update(0.7, HiveState.SWINGING);
+        assertTrue(world.getCameraProblem() != null);
+    }
+
+    @Test
+    public void ignoresACameraThatSaysItNeverStopsMoving() {
+        world.update(0.1, HiveState.FAR_UP);
+        shoot(4);
+        world.update(1, HiveState.SWINGING);
+        assertEquals(HiveState.SWINGING, world.getHiveState());
+        world.update(5.5, HiveState.SWINGING);
+        assertEquals(HiveState.UNKNOWN, world.getHiveState());
+    }
+
+    @Test
+    public void aSwingSeenBeforeShootingIsNeverATip() {
+        world.update(0.1, HiveState.FAR_UP);
+        world.update(0.5, HiveState.SWINGING);
+        world.update(1, HiveState.UNKNOWN);
+        shoot(1);
+        world.update(1.1, HiveState.UNKNOWN);
+        assertEquals(0, world.getTips());
+    }
+
+    @Test
+    public void aPartnerWhoShootsCanTipItBeforeWeDo() {
+        PlannerSettings settings = new PlannerSettings();
+        settings.partnerMode = PartnerMode.SHOOTS;
+        WorldState shared = new WorldState(true, settings);
+        shared.update(0.2, HiveState.FAR_UP);
+        shared.update(5, HiveState.AUDIENCE_UP);
+        assertEquals(1, shared.getTips());
     }
 }

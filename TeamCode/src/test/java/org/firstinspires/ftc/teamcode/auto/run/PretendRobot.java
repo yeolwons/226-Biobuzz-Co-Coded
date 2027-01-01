@@ -36,6 +36,8 @@ class PretendRobot implements AutoRobot {
     boolean shooterWorks = true;
     boolean turretWorks = true;
     boolean cameraWorks = true;
+    double cameraDiesAt = Double.POSITIVE_INFINITY;
+    double tagHeightErrorInches = 0; // a bent mount or wrong calibration
     double accuracy = 1;
     double slower = 1; // 1.2 = every drive takes 20% longer
     double shareOfTopSpeed = AutoConstants.EST_SHARE_OF_TOP_SPEED;
@@ -199,7 +201,8 @@ class PretendRobot implements AutoRobot {
         held--;
         shots++;
         if (speed > 5) problem("shooting while driving");
-        if (tracker.getState() == HiveState.SWINGING) shotsWhileSeenSwinging++;
+        boolean cameraIsRight = tagHeightErrorInches == 0;
+        if (cameraIsRight && tracker.getState() == HiveState.SWINGING) shotsWhileSeenSwinging++;
 
         HiveCell aimedAt = paths.blueView(pose).y() > field.centerInches ? HiveCell.FAR : HiveCell.AUDIENCE;
         double rightAngle = new Aimer(field).turretDegreesTo(aimedAt, paths.blueView(pose));
@@ -244,13 +247,13 @@ class PretendRobot implements AutoRobot {
             nextFrameAt = now + SECONDS_PER_FRAME;
             frame++;
         }
-        if (cameraWorks) {
+        if (cameraWorks && now < cameraDiesAt) {
             double done = swinging() ? (now - swingStart) / swingSeconds : 0;
             double lean = 7.5 * (1 - 2 * done) * (raised == HiveCell.FAR ? 1 : -1); // + = far CELL up
             HiveCell higher = lean > 0 ? HiveCell.FAR : HiveCell.AUDIENCE;
             for (HiveCell cell : HiveCell.values()) {
                 int seen = CameraView.tagsOn(cell, paths.blueView(pose), turret, higher, field);
-                double height = 41.5 + (cell == HiveCell.FAR ? lean : -lean);
+                double height = 41.5 + (cell == HiveCell.FAR ? lean : -lean) + tagHeightErrorInches;
                 HiveCell real = blue ? cell : cell.opposite();
                 int firstId = blue ? (real == HiveCell.FAR ? 42 : 38) : (real == HiveCell.FAR ? 30 : 34);
                 for (int i = 0; i < seen; i++) tags.add(new TagSighting(firstId + i, 0, 0, height));

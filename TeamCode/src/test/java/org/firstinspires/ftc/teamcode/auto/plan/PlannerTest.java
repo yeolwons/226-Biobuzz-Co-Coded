@@ -26,6 +26,13 @@ public class PlannerTest {
         world.setBlueViewPosition(place.blueX, place.blueY);
     }
 
+    /** Tip 1 with one lucky ball, still holding 4. Then the audience CELL is up. */
+    private void firstTipAt(double seconds) {
+        world.shotFired();
+        world.lastBallMayStillBeHeld();
+        world.update(seconds, HiveState.AUDIENCE_UP);
+    }
+
     private void shoot(int balls) {
         for (int i = 0; i < balls; i++) world.shotFired();
     }
@@ -48,7 +55,7 @@ public class PlannerTest {
     @Test
     public void rule3ParksAtTheTargetTips() {
         settings.targetTips = 1;
-        world.update(4, HiveState.AUDIENCE_UP);
+        firstTipAt(4);
         assertEquals(Decision.Task.PARK, decide().task);
     }
 
@@ -65,13 +72,14 @@ public class PlannerTest {
 
     @Test
     public void rule4HoldsFireWhileTheHiveMoves() {
+        world.update(1.9, HiveState.FAR_UP);
         world.update(2, HiveState.SWINGING);
         assertEquals(Decision.Task.WAIT, decide().task);
     }
 
     @Test
     public void rule4AimsAtTheRaisedCell() {
-        world.update(4, HiveState.AUDIENCE_UP);
+        firstTipAt(4);
         at(Place.GARDEN_END);
         assertEquals(Place.SHOOT_AUDIENCE, decide().place);
         at(Place.FLOWER_AUDIENCE);
@@ -100,7 +108,7 @@ public class PlannerTest {
 
     @Test
     public void rule6UsesWhatWeHaveWhenTimeIsShort() {
-        world.update(4, HiveState.AUDIENCE_UP);
+        firstTipAt(4);
         shoot(2);
         at(Place.SHOOT_AUDIENCE);
         world.update(24.5, HiveState.AUDIENCE_UP);
@@ -117,7 +125,7 @@ public class PlannerTest {
     /** Found in Phase 3: it used to drive back to START to shoot, and no path goes there. */
     @Test
     public void neverDrivesBackToStartToShoot() {
-        world.update(4, HiveState.AUDIENCE_UP);
+        firstTipAt(4);
         world.update(12, HiveState.FAR_UP);
         for (Place from : new Place[]{Place.FLOWER_AUDIENCE, Place.GARDEN_END, Place.FLOWER_SIDE, Place.PARK}) {
             at(from);
@@ -157,7 +165,7 @@ public class PlannerTest {
     public void parksWithTwoSafeTipsWhenAThirdCannotFit() {
         settings.route = Route.FAST;
         world = new WorldState(true, settings);
-        world.update(5, HiveState.AUDIENCE_UP);
+        firstTipAt(5);
         world.update(17, HiveState.FAR_UP);
         assertEquals(2, world.getTips());
         at(Place.FAST_SHOOT_FAR);
@@ -173,7 +181,7 @@ public class PlannerTest {
 
     @Test
     public void aTipCanBeatParkIfWeChooseIt() {
-        world.update(4, HiveState.AUDIENCE_UP);
+        firstTipAt(4);
         shoot(4);
         world.collected(Source.GARDEN, 4);
         at(Place.SHOOT_AUDIENCE);
@@ -191,7 +199,7 @@ public class PlannerTest {
         settings.route = Route.FAST;
         settings.tipBeatsPark = true;
         world = new WorldState(true, settings);
-        world.update(5, HiveState.AUDIENCE_UP);
+        firstTipAt(5);
         world.update(17, HiveState.FAR_UP);
         shoot(4);
         world.collected(Source.GARDEN, 4);
@@ -206,7 +214,7 @@ public class PlannerTest {
 
     @Test
     public void neverPicksUpMoreThanFits() {
-        world.update(4, HiveState.AUDIENCE_UP); // tip 1 came early, and we still hold 4
+        firstTipAt(4); // tip 1 came early, and we still hold 4
         shoot(2);
         assertEquals("holding 2, so only 2 more (G407)", 2, decide().ballsToPickUp);
     }
@@ -243,16 +251,6 @@ public class PlannerTest {
     }
 
     @Test
-    public void doesNotTrustAGuessIfTheCameraLostTheHive() {
-        settings.targetTips = 1;
-        world.update(0.5, HiveState.FAR_UP);
-        shoot(4);
-        world.update(3, HiveState.UNKNOWN); // no swing seen
-        assertEquals(1, world.getTips());
-        assertEquals("keep going until the camera agrees", Decision.Task.COLLECT, decide().task);
-    }
-
-    @Test
     public void withoutACameraItParksAfterEnoughShots() {
         settings.targetTips = 1;
         shoot(4);
@@ -263,7 +261,7 @@ public class PlannerTest {
 
     @Test
     public void rule6AlsoHoldsFireWhileTheHiveMoves() {
-        world.update(4, HiveState.AUDIENCE_UP);
+        firstTipAt(4);
         shoot(2);
         at(Place.SHOOT_AUDIENCE);
         world.update(24.5, HiveState.SWINGING);
@@ -272,7 +270,7 @@ public class PlannerTest {
 
     @Test
     public void doesNotWaitForeverForAStuckHive() {
-        world.update(4, HiveState.AUDIENCE_UP);
+        firstTipAt(4);
         at(Place.SHOOT_AUDIENCE);
         world.update(8, HiveState.SWINGING);
         assertEquals(Decision.Task.WAIT, decide().task);

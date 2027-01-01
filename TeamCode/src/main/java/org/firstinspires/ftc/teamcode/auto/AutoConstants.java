@@ -49,6 +49,9 @@ public class AutoConstants {
     // Switch everything off this long before AUTO ends (G403).
     public static final double STOP_BEFORE_END_SECONDS = 0.1;
 
+    // Wait at most this long for the Pinpoint to take over the start position.
+    public static final double POSITION_CHECK_SECONDS = 0.3;
+
     // ----- Match log -----
     // One line this often, plus one for every decision. Saved when the auto ends.
     public static final double LOG_SECONDS = 0.1;
@@ -140,6 +143,7 @@ public class AutoConstants {
     public static final double ARM_DOWN_FROM_INCHES = 13;
     // Allow the arm this many times its measured time, in case it's slower with a low battery.
     public static final double ARM_TIME_MARGIN = 1.2;
+    public static final double ARM_EXTRA_SECONDS = 1;
     // The last part into a FLOWER is this long and straight. If the arm needs longer than the drive
     // gives it, the robot stops here until it's down.
     public static final double FAST_STRAIGHT_IN_INCHES = 9;
@@ -174,8 +178,12 @@ public class AutoConstants {
 
     // A CELL this many balls short of full might still tip, because fields vary.
     public static final double TIP_EARLY_BALLS = 2;
-    // If the HIVE seems to move for longer than this, stop waiting for it.
+    // If the HIVE seems to move for longer than this, the camera must be wrong. Ignore it from then on.
     public static final double HIVE_STUCK_SECONDS = 4;
+    // The same before anyone could have tipped it.
+    public static final double CAMERA_WRONG_SECONDS = 0.5;
+    // A partner who shoots can't have tipped the HIVE before this.
+    public static final double PARTNER_CANT_TIP_BEFORE_SECONDS = 2;
 
     // ----- Time ESTIMATES for the planner and simulator -----
     // TODO: replace every one of these with times measured on the robot.

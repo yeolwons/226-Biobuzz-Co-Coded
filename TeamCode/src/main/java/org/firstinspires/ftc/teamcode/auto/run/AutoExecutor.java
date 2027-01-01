@@ -54,6 +54,7 @@ public class AutoExecutor {
     private double stepStarted = 0;
     private Decision task;
     private String lastLogged = "";
+    private boolean saidCameraProblem = false;
 
     // Driving
     private Place goingTo;
@@ -110,6 +111,10 @@ public class AutoExecutor {
         now = secondsSinceStart;
         world.setPosition(robot.pose().x(), robot.pose().y());
         world.update(now, robot.hiveState());
+        if (world.getCameraProblem() != null && !saidCameraProblem) {
+            saidCameraProblem = true;
+            say("IGNORING THE CAMERA: " + world.getCameraProblem());
+        }
 
         if (step == Step.FINISHED) return;
         if (onlyTask == null && now >= AutoConstants.AUTO_SECONDS - AutoConstants.STOP_BEFORE_END_SECONDS) {
@@ -140,6 +145,8 @@ public class AutoExecutor {
             case LOWER_ARM:
                 if (armIsDown()) {
                     startDrive(goingTo, Step.DRIVE_IN);
+                } else if (secondsInStep() > times.armSeconds + AutoConstants.ARM_EXTRA_SECONDS) {
+                    driveFailed("the arm didn't go down"); // can't happen, but never wait here forever
                 }
                 break;
             case PICK_UP:
@@ -227,7 +234,12 @@ public class AutoExecutor {
         // Only Path 1 can leave the arm enough time to go down on the way.
         onPath1 = from == Place.FAST_START && to == Place.FAST_FLOWER_AUDIENCE;
         stopAtDoorway = driveStep == Step.DRIVE && to.approach() == null && isFlower(to)
-                && !(onPath1 && !times.path1StopsForArm());
+                && !(onPath1 && task.task == Decision.Task.COLLECT && !times.path1StopsForArm());
+        if (stopAtDoorway && robot.pose().distance(paths.doorway(to)) < AutoConstants.ARRIVED_INCHES && facing(to)) {
+            goTo(Step.DRIVE);
+            arrived(); // we're already in front of it, so only lower the arm
+            return;
+        }
         if (path != null && stopAtDoorway) {
             path = paths.getToDoorway(from, next);
         }
@@ -285,7 +297,8 @@ public class AutoExecutor {
     }
 
     private void arrived() {
-        boolean lowerArmHere = step != Step.DRIVE_IN && isFlower(goingTo)
+        // To shoot we stay in front of the FLOWER. Only a pickup goes in.
+        boolean lowerArmHere = task.task == Decision.Task.COLLECT && step != Step.DRIVE_IN && isFlower(goingTo)
                 && (stopAtDoorway || goingTo.approach() != null) && !isAt(goingTo);
         if (lowerArmHere) {
             lowerArmFor(goingTo);
@@ -440,7 +453,7 @@ public class AutoExecutor {
         if (onlyTask == null && (moving || !rightCell)) {
             // Hold fire. If it's just about to tip, wait here for it. Otherwise ask the planner again.
             boolean aboutToTip = moving || world.isWaitingForTip();
-            if (!aboutToTip || world.isSwingStuck()) goTo(Step.DECIDE);
+            if (!aboutToTip) goTo(Step.DECIDE);
             stepStarted = now; // this wait doesn't count toward the timeout
             return;
         }
@@ -521,11 +534,11 @@ public class AutoExecutor {
         Pose there = paths.blueView(paths.pose(goingTo));
         HiveCell cell = task.task == Decision.Task.SHOOT ? target : cellFor(goingTo);
 
-        ShotTable.Shot shot = shots.forDistance(aimer.shotInches(cell, there));
+        boolean driving = step == Step.DRIVE || step == Step.DRIVE_IN || step == Step.LOWER_ARM;
+        ShotTable.Shot shot = shots.forDistance(aimer.shotInches(cell, driving ? there : here));
         robot.setShooterRPM(shot.rpm);
         robot.setHoodDegrees(shot.hoodDegrees);
 
-        boolean driving = step == Step.DRIVE || step == Step.DRIVE_IN || step == Step.LOWER_ARM;
         turretTarget = driving ? turretWhileDriving(cell, here, there) : aimer.turretDegreesTo(cell, here);
         robot.setTurretDegrees(turretTarget);
     }

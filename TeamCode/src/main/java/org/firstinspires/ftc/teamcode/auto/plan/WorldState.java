@@ -29,8 +29,6 @@ public class WorldState {
     private double cellLoad = AutoConstants.STARTING_NECTAR * AutoConstants.NECTAR_LOAD;
     private int tips = 0;
     private boolean lastTipAssumed = false; // true until the camera agrees
-    private boolean sawLastTipSwing = false;
-    private boolean sawHive = false; // the camera has seen our HIVE at least once
     private double loadBeforeLastTip = 0;   // so a wrong guess can be taken back
     private boolean fixingAMiss = false; // true from when we notice a miss until the next tip
     private boolean partnerShotsCounted;
@@ -40,6 +38,11 @@ public class WorldState {
     private double lastSwingSeconds = Double.NEGATIVE_INFINITY;
     private double swingStartedSeconds = Double.NaN;
     private boolean sawSwing = false;
+
+    private final boolean partnerShoots;
+    private boolean anyShots = false;
+    private boolean cameraChecked = false; // it has agreed with us at least once
+    private String cameraProblem = null;   // not null: ignore the camera for the rest of the match
 
     public WorldState(boolean blueAlliance, PlannerSettings settings) {
         this.blueAlliance = blueAlliance;
@@ -51,7 +54,8 @@ public class WorldState {
         if (settings.partnerMode != PartnerMode.DROPS) {
             remaining.put(Source.PARTNER, 0);
         }
-        partnerShotsCounted = settings.partnerMode != PartnerMode.SHOOTS;
+        partnerShoots = settings.partnerMode == PartnerMode.SHOOTS;
+        partnerShotsCounted = !partnerShoots;
         partnerShotsDoneSeconds = settings.partnerShotsDoneSeconds;
         setBlueViewPosition(settings.route.start.blueX, settings.route.start.blueY);
     }
@@ -84,6 +88,7 @@ public class WorldState {
     public void shotFired() {
         pollenHeld = Math.max(0, pollenHeld - 1);
         cellLoad += 1;
+        anyShots = true;
         lastShotSeconds = elapsedSeconds;
     }
 
@@ -98,26 +103,66 @@ public class WorldState {
      */
     public void update(double elapsedSeconds, HiveState seen) {
         this.elapsedSeconds = elapsedSeconds;
-        this.hiveState = seen;
-
         countPartnerShots();
 
-        if (seen != HiveState.UNKNOWN) sawHive = true;
         if (seen != HiveState.SWINGING) {
             swingStartedSeconds = Double.NaN;
         } else if (Double.isNaN(swingStartedSeconds)) {
             swingStartedSeconds = elapsedSeconds;
         }
+        hiveState = checkCamera(seen);
 
-        if (seen == HiveState.SWINGING) {
-            sawSwing = true;
-            lastSwingSeconds = elapsedSeconds;
-        } else if (seen == HiveState.UNKNOWN) {
+        if (hiveState == HiveState.SWINGING) {
+            // Only a nearly full CELL can tip. Anything else is a shaky picture.
+            if (isNearlyFull()) {
+                sawSwing = true;
+                lastSwingSeconds = elapsedSeconds;
+            }
+        } else if (hiveState == HiveState.UNKNOWN) {
             guessWithoutCamera();
         } else {
             sawSwing = false;
-            believeCamera(seen == HiveState.FAR_UP ? HiveCell.FAR : HiveCell.AUDIENCE);
+            believeCamera(hiveState == HiveState.FAR_UP ? HiveCell.FAR : HiveCell.AUDIENCE);
         }
+    }
+
+    /**
+     * A camera that reads wrong is worse than no camera. A bent mount or wrong tag heights could make us
+     * wait forever, or think the HIVE tipped. We know how the HIVE is set when the match starts, so the
+     * camera has to show that before we believe it. If it says something impossible, we ignore it from
+     * then on and go by our shots.
+     */
+    private HiveState checkCamera(HiveState seen) {
+        if (cameraProblem != null || seen == HiveState.UNKNOWN) return HiveState.UNKNOWN;
+
+        double swinging = elapsedSeconds - swingStartedSeconds;
+        boolean canHaveTipped = anyShots
+                || (partnerShoots && elapsedSeconds > AutoConstants.PARTNER_CANT_TIP_BEFORE_SECONDS);
+
+        if (seen == HiveState.SWINGING) {
+            if (!canHaveTipped && swinging > AutoConstants.CAMERA_WRONG_SECONDS) {
+                cameraProblem = "it says the HIVE is moving, before any shot";
+            } else if (swinging > AutoConstants.HIVE_STUCK_SECONDS) {
+                cameraProblem = "it says the HIVE never stops moving";
+            }
+            if (cameraProblem != null) sawSwing = false;
+            return cameraProblem == null && cameraChecked ? seen : HiveState.UNKNOWN;
+        }
+
+        HiveCell seenRaised = seen == HiveState.FAR_UP ? HiveCell.FAR : HiveCell.AUDIENCE;
+        if (!canHaveTipped && seenRaised != raisedCell) {
+            cameraProblem = "it says the wrong CELL is up at the start";
+            return HiveState.UNKNOWN;
+        }
+        if (!cameraChecked && seenRaised != raisedCell && !isNearlyFull() && !partnerShoots) {
+            return HiveState.UNKNOWN; // it can't have tipped yet, and this camera hasn't been right so far
+        }
+        cameraChecked = true;
+        return seen;
+    }
+
+    private boolean isNearlyFull() {
+        return cellLoad >= AutoConstants.TIP_LOAD - AutoConstants.TIP_EARLY_BALLS;
     }
 
     /** If our partner shoots too, expect their balls in the CELL once they should be done. */
@@ -154,8 +199,7 @@ public class WorldState {
         // From a shooting spot, the tags turn away when the HIVE tips. So "it was swinging and now
         // the tags are gone" means it tipped. But only if the CELL was nearly full: a glimpse of a
         // swing we already counted, or a shaky picture, must not count as another tip.
-        boolean nearlyFull = cellLoad >= AutoConstants.TIP_LOAD - AutoConstants.TIP_EARLY_BALLS;
-        boolean swungAway = sawSwing && nearlyFull
+        boolean swungAway = sawSwing && isNearlyFull()
                 && elapsedSeconds - lastSwingSeconds > AutoConstants.TIP_AFTER_SWING_LOST_SECONDS;
         boolean shotEnough = isWaitingForTip()
                 && elapsedSeconds - lastShotSeconds > AutoConstants.TIP_AFTER_LAST_SHOT_SECONDS;
@@ -171,7 +215,6 @@ public class WorldState {
         raisedCell = raisedCell.opposite();
         cellLoad = 0; // it spilled, and the CELL that is up now was empty
         lastTipAssumed = assumed;
-        sawLastTipSwing = sawSwing;
         sawSwing = false;
         fixingAMiss = false;
     }
@@ -243,21 +286,12 @@ public class WorldState {
         return tips;
     }
 
-    /** The HIVE has looked like it's moving for too long. It may be stuck, so don't wait for it. */
-    public boolean isSwingStuck() {
-        return elapsedSeconds - swingStartedSeconds > AutoConstants.HIVE_STUCK_SECONDS;
-    }
-
     public boolean isLastTipAssumed() {
         return lastTipAssumed;
     }
 
-    /**
-     * Good enough to stop for. From a shooting spot the tags turn away when the HIVE tips, so we rarely see
-     * the end of it. We're sure if we saw it swing. If the camera never saw the HIVE at all, looking
-     * longer won't help, so then we go by the shots.
-     */
-    public boolean isSureOfLastTip() {
-        return !lastTipAssumed || sawLastTipSwing || !sawHive;
+    /** Why we stopped believing the camera, or null if we still do. */
+    public String getCameraProblem() {
+        return cameraProblem;
     }
 }

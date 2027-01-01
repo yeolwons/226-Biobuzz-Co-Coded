@@ -110,7 +110,7 @@ public abstract class PathSet {
      */
     public Path buildLive(Pose current, Place to, Place flower, boolean stopAtDoorway) {
         Pose end = pose(to);
-        if (stopAtDoorway) end = along(end, -AutoConstants.FAST_STRAIGHT_IN_INCHES);
+        if (stopAtDoorway) end = doorway(to);
         if (current.distance(end) < ALREADY_THERE_INCHES) return null;
 
         Pose from = blueView(current);
@@ -152,6 +152,11 @@ public abstract class PathSet {
                     Math.min(0.4, KEEP_HEADING_INCHES / a.distance(b)), 1)));
         }
         return parts.isEmpty() ? null : Paths.path(parts.toArray(new Path[0]));
+    }
+
+    /** Just in front of a FLOWER, where we stop to lower the arm. */
+    public Pose doorway(Place flower) {
+        return along(pose(flower), -AutoConstants.FAST_STRAIGHT_IN_INCHES);
     }
 
     /** The last straight part, from in front of a FLOWER into it. Null if we're already there. */

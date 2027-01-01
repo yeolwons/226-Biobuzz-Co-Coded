@@ -217,6 +217,19 @@ public class AutoExecutorTest {
         }
     }
 
+    /** Blocked at every possible moment of the route. It must always find something sensible to do. */
+    @Test
+    public void blockedAnywhereItNeverGetsLost() {
+        for (double from = 3; from < 22; from += 0.25) {
+            Match match = fast();
+            match.robot.blockedFrom = from;
+            match.robot.blockedUntil = from + 1.5;
+            match.run();
+            assertFalse("blocked from " + from + "\n" + match, match.logHas("no safe way"));
+            assertTrue("blocked from " + from + "\n" + match, match.parked());
+        }
+    }
+
     @Test
     public void aWallJustBeforeTheEndDoesntCostASecond() {
         Match normal = fast().run();
@@ -279,6 +292,33 @@ public class AutoExecutorTest {
         }
     }
 
+    /** A bent mount or wrong calibration, from far too low to far too high. */
+    @Test
+    public void oneTipStillShootsWhenTheCameraReadsWrong() {
+        for (Route route : Route.values()) {
+            for (double error = -16; error <= 16; error += 1) {
+                Match match = oneTip(true, route, 1);
+                match.robot.tagHeightErrorInches = error;
+                match.run();
+                assertTrue(error + " in off\n" + match, match.robot.shots >= 4);
+                assertEquals(error + " in off\n" + match, 1, match.robot.tips);
+                assertTrue(error + " in off\n" + match, match.parked());
+            }
+        }
+    }
+
+    @Test
+    public void oneTipStaysSimpleWhenTheCameraDiesPartway() {
+        for (double diesAt = 0.2; diesAt < 5; diesAt += 0.2) {
+            Match match = oneTip(true, Route.FAST, 1);
+            match.robot.cameraDiesAt = diesAt;
+            match.run();
+            assertEquals("" + match, 1, match.robot.tips);
+            assertTrue("no wandering around the field\n" + match, match.robot.shots <= 4);
+            assertTrue("" + match, match.parked());
+        }
+    }
+
     /** Our fallback has to park in every match that isn't blocked near the end. */
     @Test
     public void oneTipAlwaysParksAndUsuallyTips() {
@@ -291,6 +331,8 @@ public class AutoExecutorTest {
             match.robot.slower = 0.9 + 0.35 * random.nextDouble();
             match.robot.turretDegreesPerSecond = 120 + 300 * random.nextDouble();
             match.robot.cameraWorks = random.nextInt(8) != 0;
+            if (random.nextInt(6) == 0) match.robot.tagHeightErrorInches = -12 + 24 * random.nextDouble();
+            if (random.nextInt(6) == 0) match.robot.cameraDiesAt = 10 * random.nextDouble();
             match.robot.tipLoad = 7 + random.nextInt(3);
             match.robot.tipDelaySeconds = 0.2 + random.nextDouble();
             match.robot.swingSeconds = 0.6 + random.nextDouble();
@@ -325,6 +367,8 @@ public class AutoExecutorTest {
             match.robot.turretDegreesPerSecond = 120 + 300 * random.nextDouble();
             match.robot.shooterRPMPerSecond = 1500 + 2500 * random.nextDouble();
             match.robot.cameraWorks = random.nextInt(4) != 0;
+            if (random.nextInt(6) == 0) match.robot.tagHeightErrorInches = -12 + 24 * random.nextDouble();
+            if (random.nextInt(6) == 0) match.robot.cameraDiesAt = 25 * random.nextDouble();
             match.robot.tipLoad = 7 + random.nextInt(3);
             match.robot.tipDelaySeconds = 0.2 + random.nextDouble();
             match.robot.swingSeconds = 0.6 + random.nextDouble();

@@ -30,18 +30,18 @@ public class Planner {
         int needed = world.getBallsToTip();
 
         // 2. Enough balls are in, so see whether it tipped before using the ones we saved.
-        if (world.isWaitingForTip() && held > 0 && isAtShootingSpot(world) && !world.isSwingStuck()) {
+        if (world.isWaitingForTip() && held > 0 && isAtShootingSpot(world)) {
             return Decision.waitHere("shot enough, checking for a tip");
         }
 
         // 3. That should have been the last tip we want. Stay and make sure, if we could still fix a miss.
         boolean lastTipPending = world.isWaitingForTip() && world.getTips() + 1 >= settings.targetTips;
-        if (lastTipPending && isAtShootingSpot(world) && !world.isSwingStuck() && canFixAMiss(world)) {
+        if (lastTipPending && isAtShootingSpot(world) && canFixAMiss(world)) {
             return Decision.waitHere("checking that the last tip worked");
         }
 
         // 4. We have all the tips we want.
-        if (world.getTips() >= settings.targetTips && world.isSureOfLastTip()) {
+        if (world.getTips() >= settings.targetTips) {
             return Decision.park(settings.route.park, "got " + world.getTips() + " tips");
         }
 
@@ -87,7 +87,7 @@ public class Planner {
     /** We hold enough, and there's time to get them in before AUTO ends, ignoring PARK. */
     private boolean canStillFinishATip(WorldState world) {
         int needed = world.getBallsToTip();
-        if (needed == 0 || world.getPollenHeld() < needed || world.isSwingStuck()) return false;
+        if (needed == 0 || world.getPollenHeld() < needed) return false;
 
         Place spot = nearestShootingSpot(world, world.getBlueViewX(), world.getBlueViewY());
         return secondsFromHere(world, spot) + times.shootSeconds(needed) + AutoConstants.EST_BALL_FLIGHT_SECONDS
@@ -130,7 +130,7 @@ public class Planner {
     /** SHOOT, or WAIT if we're there but the HIVE is moving, or null if we can't. */
     private Decision shootIfItFits(WorldState world, String reason) {
         if (world.getHiveState() == HiveState.SWINGING && isAtShootingSpot(world)) {
-            return world.isSwingStuck() ? null : Decision.waitHere("HIVE is moving");
+            return Decision.waitHere("HIVE is moving");
         }
 
         Place spot = nearestShootingSpot(world, world.getBlueViewX(), world.getBlueViewY());

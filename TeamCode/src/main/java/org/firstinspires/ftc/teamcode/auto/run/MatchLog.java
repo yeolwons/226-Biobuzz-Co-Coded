@@ -19,7 +19,7 @@ import java.util.Locale;
  */
 public class MatchLog {
     private static final String COLUMNS =
-            "seconds,x,y,heading,step,held,cell load,tips,tip is a guess,HIVE,shots,battery volts,event\n";
+            "seconds,x,y,heading,step,held,cell load,tips,tip is a guess,HIVE,balls fed,battery volts,event\n";
 
     private final StringBuilder text = new StringBuilder(64 * 1024);
     private double nextLine = 0;

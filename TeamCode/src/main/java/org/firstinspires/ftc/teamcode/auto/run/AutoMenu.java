@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto.run;
 
+import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 import org.firstinspires.ftc.teamcode.auto.plan.PartnerMode;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
 import org.firstinspires.ftc.teamcode.auto.plan.Route;
@@ -108,6 +110,18 @@ public class AutoMenu {
             default:
                 return "nothing we can use";
         }
+    }
+
+    /** Does the camera see what it should before a match? For the Driver Station, during init. */
+    public String getCameraCheck(HiveState seen) {
+        boolean farUp = HiveCell.raisedAtMatchStart(blueAlliance) == HiveCell.FAR;
+        HiveState expected = farUp ? HiveState.FAR_UP : HiveState.AUDIENCE_UP;
+
+        if (seen == expected) return "OK, sees the right CELL up";
+        if (seen != HiveState.UNKNOWN) {
+            return "!!! WRONG: says " + seen + ". Check the alliance, how the HIVE is set, and the tag heights";
+        }
+        return route == Route.FAST ? "can't see our tags" : "can't see our tags (normal for BACKUP: the turret points away)";
     }
 
     /** All choices in one line, for the log. */
