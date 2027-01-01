@@ -417,10 +417,11 @@ public class AutoExecutor {
         boolean busyAtSource = collecting && step != Step.DECIDE;
         double toGo = collecting ? pose.distance(paths.pose(settings.route.from(task.source))) : Double.NaN;
 
-        // Lower the arm on the way in, but never before the turn is done.
+        // Lower the arm on the way in, but never before the turn is done. Path 1 never turns and doesn't stop to
+        // wait for the arm, so there it must go down even if our heading is a bit off.
         double lowerFrom = onPath1 ? AutoConstants.PATH_1_ARM_DOWN_FROM_INCHES : AutoConstants.ARM_DOWN_FROM_INCHES;
         if (step == Step.DRIVE && collecting && isFlower(goingTo) && goingTo.approach() == null
-                && toGo < lowerFrom && facing(goingTo)) {
+                && toGo < lowerFrom && (onPath1 || facing(goingTo))) {
             lowerArmFor(goingTo);
         }
 

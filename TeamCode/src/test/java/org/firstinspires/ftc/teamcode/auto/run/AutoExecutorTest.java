@@ -174,6 +174,18 @@ public class AutoExecutorTest {
         }
     }
 
+    /** Found in the final review: 2.5 degrees crooked, and the arm never went down on Path 1. */
+    @Test
+    public void theArmGoesDownOnPath1EvenIfWeDriveABitCrooked() {
+        for (double off : new double[]{-5, -2.5, 2.5, 5}) {
+            Match match = fast();
+            match.robot.headingOffDegrees = off;
+            match.robot.headingOffUntil = 5.8; // until it stands in the FLOWER
+            match.run(); // the pretend robot complains if the arm isn't down in time
+            assertTrue("" + match, match.logHas("FAST_START to FAST_FLOWER_AUDIENCE"));
+        }
+    }
+
     /** Blocked on Path 3, so it has to use a backup path to the FLOWER, with a slow arm. */
     @Test
     public void aBackupPathAlsoWaitsForTheArm() {

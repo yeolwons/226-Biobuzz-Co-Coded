@@ -45,6 +45,8 @@ class PretendRobot implements AutoRobot {
     double slower = 1; // 1.2 = every drive takes 20% longer
     double shareOfTopSpeed = AutoConstants.EST_SHARE_OF_TOP_SPEED;
     double braking = 140; // Pedro brakes late and hard. Worked out from our tuned numbers.
+    double headingOffDegrees = 0; // it drives this much crooked, until the time below
+    double headingOffUntil = 0;
     double wallStopsUsShortInches = 0; // the nose reaches a wall this much before the path ends
     double settleSeconds = 0.4; // it still wobbles this long after a path ends
     double armSeconds = AutoConstants.EST_ARM_SECONDS;
@@ -325,7 +327,8 @@ class PretendRobot implements AutoRobot {
 
     @Override
     public Pose pose() {
-        return pose;
+        return now >= headingOffUntil ? pose
+                : new Pose(pose.x(), pose.y(), pose.heading() + Math.toRadians(headingOffDegrees));
     }
 
     @Override
