@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.auto.run.AutoExecutor;
 import org.firstinspires.ftc.teamcode.auto.run.AutoKind;
 import org.firstinspires.ftc.teamcode.auto.run.AutoMenu;
 import org.firstinspires.ftc.teamcode.auto.run.MatchLog;
+import org.firstinspires.ftc.teamcode.auto.run.PositionCheck;
 import org.firstinspires.ftc.teamcode.auto.run.RobotHardware;
 import org.firstinspires.ftc.teamcode.robot.utils.MatchCheck;
 
@@ -32,7 +33,7 @@ public abstract class PlannedAuto extends OpMode {
     private MatchLog log;
     private double batteryVolts;
     private double nextBatteryCheck = 0;
-    private boolean positionChecked = false;
+    private PositionCheck positionCheck;
 
     /** Which of our autos this is. */
     protected abstract AutoKind kind();
@@ -99,6 +100,7 @@ public abstract class PlannedAuto extends OpMode {
             log.event(message);
         });
         robot.startMatch(menu.isBlueAlliance(), startPose());
+        positionCheck = new PositionCheck(startPose());
     }
 
     @Override
@@ -124,7 +126,15 @@ public abstract class PlannedAuto extends OpMode {
     private void runAuto() {
         double seconds = getRuntime();
         robot.update(seconds);
-        if (!knowsWhereItIs(seconds)) return;
+
+        PositionCheck.Result position = positionCheck.update(seconds, robot.pose());
+        if (position == PositionCheck.Result.WAIT) {
+            robot.follower.setPose(startPose());
+            return;
+        }
+        if (position == PositionCheck.Result.LOST && executor.getStep() != AutoExecutor.Step.FINISHED) {
+            executor.finish("THE PINPOINT LOST OUR POSITION, so the robot stays still. Check its cable.");
+        }
         executor.update(seconds);
 
         if (seconds >= nextBatteryCheck) { // reading it is slow, so not every loop
@@ -139,19 +149,6 @@ public abstract class PlannedAuto extends OpMode {
                 executor.getWorld().isLastTipAssumed() ? " (last one not seen yet)" : "");
         telemetry.addData("HIVE", robot.hiveState());
         telemetry.update();
-    }
-
-    /** The Pinpoint may need a moment to take over the start position. Don't drive before it has. */
-    private boolean knowsWhereItIs(double seconds) {
-        if (positionChecked) return true;
-        boolean right = robot.pose().distance(startPose()) < AutoConstants.AT_PLACE_INCHES;
-        if (!right && seconds < AutoConstants.POSITION_CHECK_SECONDS) {
-            robot.follower.setPose(startPose());
-            return false;
-        }
-        if (!right) log.event(String.format(Locale.US, "%.2f THE PINPOINT DIDN'T TAKE THE START POSITION", seconds));
-        positionChecked = true;
-        return true;
     }
 
     @Override

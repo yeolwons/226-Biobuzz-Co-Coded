@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.auto.plan.Route;
 import org.firstinspires.ftc.teamcode.auto.plan.Source;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
 import org.firstinspires.ftc.teamcode.auto.run.AutoExecutor;
+import org.firstinspires.ftc.teamcode.auto.run.PositionCheck;
 import org.firstinspires.ftc.teamcode.auto.run.RobotHardware;
 
 /**
@@ -58,6 +59,7 @@ public class RouteStepTest extends OpMode {
     private PathSet paths;
     private RobotHardware robot;
     private AutoExecutor executor;
+    private PositionCheck positionCheck;
 
     @Override
     public void init() {
@@ -110,6 +112,7 @@ public class RouteStepTest extends OpMode {
                 message -> telemetry.log().add(message));
         executor.runOnly(step.task, 1.5 / SPEEDS[chosenSpeed]);
         if (startsInFlower()) executor.startWithArmDown(step.from);
+        positionCheck = new PositionCheck(paths.pose(step.from));
         resetRuntime();
     }
 
@@ -117,7 +120,16 @@ public class RouteStepTest extends OpMode {
     public void loop() {
         robot.update(getRuntime());
         if (gamepad1.bWasPressed()) executor.finish("B pressed");
-        executor.update(getRuntime());
+
+        PositionCheck.Result position = positionCheck.update(getRuntime(), robot.pose());
+        if (position == PositionCheck.Result.WAIT) {
+            robot.follower.setPose(paths.pose(STEPS[chosenStep].from));
+        } else {
+            if (position == PositionCheck.Result.LOST && executor.getStep() != AutoExecutor.Step.FINISHED) {
+                executor.finish("THE PINPOINT LOST OUR POSITION. Check its cable.");
+            }
+            executor.update(getRuntime());
+        }
 
         telemetry.addData("Doing", executor.getStatus());
         telemetry.addData("Robot", "x %.1f, y %.1f, heading %.0f",
