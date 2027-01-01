@@ -5,6 +5,7 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
+import org.firstinspires.ftc.teamcode.auto.plan.Place;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 
 /**
@@ -77,21 +78,42 @@ class CollisionChecker {
         return field.sizeInches < 141.5 ? 1.5 : 2;
     }
 
+    /** From our estimate up to twice as quick, because we haven't measured it. */
+    private static final double[] ACCELERATIONS = {60, 80, 100, 120};
+
     /**
-     * How far we drive out of a FLOWER before the arm is all the way up, at our top speed and braking late.
-     * The arm gets 20% longer than its measured time.
+     * The farthest we can get out of a FLOWER before the arm is all the way up, however quickly the robot
+     * speeds up. Lifts it by the same rules as AutoExecutor. The arm gets 20% longer than its measured time.
      */
-    static double armOutInches(Path path, double holdSeconds) {
-        double[] seconds = PathTimer.secondsAlong(path, 1, 140);
-        double driven = 0;
-        double armUpAt = Double.POSITIVE_INFINITY;
-        for (int i = 0; i < 200 && seconds[i] < armUpAt; i++) {
-            driven += path.get(i / 200.0).distance(path.get((i + 1) / 200.0));
-            if (Double.isInfinite(armUpAt) && driven > AutoConstants.STARTED_MOVING_INCHES) {
-                armUpAt = seconds[i + 1] + holdSeconds + AutoConstants.EST_ARM_SECONDS * AutoConstants.ARM_TIME_MARGIN;
+    static double armOutInches(Path path, Place flower, Place to) {
+        double[] driven = new double[201];
+        for (int i = 0; i < 200; i++) {
+            driven[i + 1] = driven[i] + path.get(i / 200.0).distance(path.get((i + 1) / 200.0));
+        }
+        boolean parking = to == Place.PARK || to == Place.FAST_PARK;
+        double holdSeconds = parking ? 0 : PathSet.armHoldSeconds(flower, to);
+        double holdInches = PathSet.armHoldInches(flower, to);
+
+        double most = 0;
+        for (double acceleration : ACCELERATIONS) {
+            for (double shareOfTopSpeed : new double[]{AutoConstants.EST_SHARE_OF_TOP_SPEED, 1}) {
+                double[] seconds = PathTimer.secondsAlong(path, shareOfTopSpeed, 140, acceleration);
+                double movedAt = Double.NaN;
+                double armUpAt = Double.POSITIVE_INFINITY;
+                int i = 0;
+                while (i < 200 && seconds[i] < armUpAt) {
+                    i++;
+                    if (Double.isNaN(movedAt) && driven[i] > AutoConstants.STARTED_MOVING_INCHES) movedAt = seconds[i];
+                    boolean lift = driven[i] > AutoConstants.FAST_ARM_UP_AFTER_INCHES
+                            && (seconds[i] - movedAt >= holdSeconds || driven[i] >= holdInches);
+                    if (lift && Double.isInfinite(armUpAt)) {
+                        armUpAt = seconds[i] + AutoConstants.EST_ARM_SECONDS * AutoConstants.ARM_TIME_MARGIN;
+                    }
+                }
+                most = Math.max(most, driven[i]);
             }
         }
-        return driven;
+        return most;
     }
 
     static Closest[] check(Path path, boolean blueAlliance, Field field, Contact contact, HiveRule hiveRule) {

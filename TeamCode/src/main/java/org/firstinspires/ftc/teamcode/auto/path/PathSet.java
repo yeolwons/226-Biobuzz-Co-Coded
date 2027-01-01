@@ -158,19 +158,36 @@ public abstract class PathSet {
         return parts.isEmpty() ? null : Paths.path(parts.toArray(new Path[0]));
     }
 
-    /**
-     * How long the arm may stay down after we start to leave a FLOWER. FastPathsTest and PathLibraryTest
-     * check every path with the arm out this long, plus the time it takes to lift.
-     */
+    /** How long the arm stays down after we start to leave a FLOWER. */
     public static double armHoldSeconds(Place flower, Place to) {
-        if (flower == Place.FAST_FLOWER_SIDE && to == Place.FAST_SHOOT_FAR) return AutoConstants.FLOWER_HOLD_PATH_4_SECONDS;
+        boolean path4 = flower == Place.FAST_FLOWER_SIDE && to == Place.FAST_SHOOT_FAR;
+        return path4 ? AutoConstants.FLOWER_HOLD_PATH_4_SECONDS : AutoConstants.FLOWER_HOLD_SECONDS;
+    }
 
-        boolean pastTheHive = (flower == Place.FAST_FLOWER_AUDIENCE && (to == Place.FAST_GARDEN || to == Place.FAST_SHOOT_LAST))
-                || (flower == Place.FLOWER_AUDIENCE && to == Place.PARTNER_START);
-        boolean shortAndToAWall = (flower == Place.FAST_FLOWER_SIDE && to == Place.FAST_GARDEN)
-                || (flower == Place.FLOWER_SIDE && (to == Place.PARTNER_START || to == Place.GARDEN_START));
-        return pastTheHive || shortAndToAWall ? AutoConstants.FLOWER_HOLD_SHORT_SECONDS
-                : AutoConstants.FLOWER_HOLD_SECONDS;
+    /**
+     * But lift it after this many inches at the latest, or it could hit a leg of the HIVE, a FLOWER or a
+     * wall. Time alone isn't safe: we don't know yet how quickly the real robot speeds up. These are the
+     * longest distances that stay safe up to twice our estimate (EST_DRIVE_INCHES_PER_SECOND_SQUARED).
+     * FastPathsTest and PathLibraryTest check them.
+     */
+    public static double armHoldInches(Place flower, Place to) {
+        Double inches = ARM_HOLD_INCHES.get(name(flower, to));
+        return inches == null ? Double.POSITIVE_INFINITY : inches;
+    }
+
+    private static final Map<String, Double> ARM_HOLD_INCHES = new HashMap<>();
+    static {
+        ARM_HOLD_INCHES.put(name(Place.FAST_FLOWER_AUDIENCE, Place.FAST_CORNER), 18.0); // Path 2
+        ARM_HOLD_INCHES.put(name(Place.FAST_FLOWER_AUDIENCE, Place.FAST_GARDEN), 7.0);
+        ARM_HOLD_INCHES.put(name(Place.FAST_FLOWER_AUDIENCE, Place.FAST_SHOOT_LAST), 7.0);
+        ARM_HOLD_INCHES.put(name(Place.FAST_FLOWER_AUDIENCE, Place.FAST_SHOOT_FAR), 35.0);
+        ARM_HOLD_INCHES.put(name(Place.FAST_FLOWER_SIDE, Place.FAST_CORNER), 36.0);
+        ARM_HOLD_INCHES.put(name(Place.FAST_FLOWER_SIDE, Place.FAST_GARDEN), 11.0);
+        ARM_HOLD_INCHES.put(name(Place.FLOWER_AUDIENCE, Place.PARTNER_START), 9.0);
+        ARM_HOLD_INCHES.put(name(Place.FLOWER_SIDE, Place.PARTNER_START), 12.0);
+        ARM_HOLD_INCHES.put(name(Place.FLOWER_SIDE, Place.GARDEN_START), 18.0);
+        ARM_HOLD_INCHES.put(name(Place.FLOWER_SIDE, Place.SHOOT_AUDIENCE), 23.0);
+        ARM_HOLD_INCHES.put(name(Place.FLOWER_SIDE, Place.FLOWER_AUDIENCE_APPROACH), 27.0);
     }
 
     /** Just in front of a FLOWER, where we stop to lower the arm. */

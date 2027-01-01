@@ -148,15 +148,25 @@ public class AutoExecutorTest {
         assertTrue("" + match, match.parked());
     }
 
-    /** So no balls fall out. Path 2 holds for 1.0 s. Path 4 can only hold for 0.65 s. */
+    /** So no balls fall out. Path 2 has to lift after 18 in, and Path 4 after 0.65 s. */
     @Test
     public void holdsTheArmDownWhileDrivingAwayFromAFlower() {
         for (boolean blue : new boolean[]{true, false}) {
             Match match = new Match(blue, Route.FAST, 1).kind(AutoKind.ADAPTIVE).oneSecondWaits().run();
             assertEquals("" + match, 2, match.holds.size());
-            assertEquals("leaving the audience FLOWER", AutoConstants.FLOWER_HOLD_SECONDS, match.holds.get(0), 0.05);
+            assertEquals("leaving the audience FLOWER\n" + match.holds, 0.8, match.holds.get(0), 0.1);
             assertEquals("leaving the side FLOWER", AutoConstants.FLOWER_HOLD_PATH_4_SECONDS, match.holds.get(1), 0.05);
         }
+    }
+
+    /** Found in the final review: a robot that speeds up quicker got farther before the arm was up. */
+    @Test
+    public void aQuickerRobotLiftsTheArmSooner() {
+        Match match = new Match(true, Route.FAST, 1).kind(AutoKind.ADAPTIVE).oneSecondWaits();
+        match.robot.acceleration = 120;
+        match.robot.shareOfTopSpeed = 1;
+        match.run(); // also checks that the arm is down in time on the way in
+        assertTrue("" + match.holds, match.holds.get(0) < 0.7 && match.holds.get(0) > 0.4);
     }
 
     /** It lifts the arm as soon as it's clear when it has to park. Match.run() checks it's up at the end. */

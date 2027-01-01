@@ -156,11 +156,10 @@ public class AutoConstants {
     // Leaving a FLOWER: keep the arm down and the intake running this long after the robot starts to move, so
     // no balls fall out. The robot keeps driving. Then the arm needs EST_ARM_SECONDS to go up.
     public static final double FLOWER_HOLD_SECONDS = 1.0;
-    // The longest safe times where 1.0 s is too long. They keep the arm 2 in away from everything.
-    // Path 4, side FLOWER to the far shooting spot: with 1.0 s the arm ends up 1.8 in from the wall.
+    // Path 4 (side FLOWER to the far shooting spot) ends near the wall. With 1.0 s the arm would end up 1.8 in
+    // from it, so it gets the longest time that keeps 2 in. On some other paths the arm has to lift after a set
+    // distance, see PathSet.
     public static final double FLOWER_HOLD_PATH_4_SECONDS = 0.65;
-    // Six rarely used paths, see PathSet.armHoldSeconds(). On some of them 1.0 s would hit a leg of the HIVE.
-    public static final double FLOWER_HOLD_SHORT_SECONDS = 0.6;
     // Never lift the arm before we've backed out this far.
     // TODO: check on the robot that it lifts without catching the FLOWER.
     public static final double FAST_ARM_UP_AFTER_INCHES = 6.5;

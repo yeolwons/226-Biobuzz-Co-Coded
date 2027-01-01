@@ -73,6 +73,8 @@ public class AutoExecutor {
     private Pose pickupPose; // where we last picked up. null once we've left
     private Source pickupSource; // and what
     private double leftPickupAt; // when we started to drive away from it. NaN = not yet
+    private double drivenSincePickup;
+    private Pose lastPose;
     private boolean onBackupPath;
     private double waitToDriveUntil = 0;
 
@@ -398,6 +400,8 @@ public class AutoExecutor {
         pickupPose = robot.pose();
         pickupSource = source;
         leftPickupAt = Double.NaN;
+        drivenSincePickup = 0;
+        lastPose = pickupPose;
     }
 
     /** After a pickup, the intake keeps running for a bit so no balls fall out. Is that over? */
@@ -405,10 +409,15 @@ public class AutoExecutor {
         double moved = pose.distance(pickupPose);
         if (!pickupSource.isFlower()) return moved > AutoConstants.INTAKE_OFF_AFTER_INCHES;
 
+        drivenSincePickup += pose.distance(lastPose);
+        lastPose = pose;
         if (Double.isNaN(leftPickupAt) && moved > AutoConstants.STARTED_MOVING_INCHES) leftPickupAt = now;
-        boolean heldLongEnough = now - leftPickupAt
-                >= PathSet.armHoldSeconds(settings.route.from(pickupSource), goingTo); // false for NaN
-        return heldLongEnough && moved > AutoConstants.FAST_ARM_UP_AFTER_INCHES;
+
+        Place flower = settings.route.from(pickupSource);
+        Place next = goingTo.approach() != null ? goingTo.approach() : goingTo; // BACKUP stops there first
+        boolean longEnough = now - leftPickupAt >= PathSet.armHoldSeconds(flower, next) // false for NaN
+                || drivenSincePickup >= PathSet.armHoldInches(flower, next);
+        return longEnough && moved > AutoConstants.FAST_ARM_UP_AFTER_INCHES;
     }
 
     private void updateArmAndIntake() {

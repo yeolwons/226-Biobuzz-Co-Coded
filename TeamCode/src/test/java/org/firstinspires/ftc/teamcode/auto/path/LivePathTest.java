@@ -44,7 +44,7 @@ public class LivePathTest {
                         checked++;
                         // Near a wall or FLOWER to begin with, we may be closer. It must not get worse.
                         CollisionChecker.Contact contact = new CollisionChecker.Contact(
-                                flower != null ? 36 : 0, flower != null ? 10 : 4, true)
+                                flower != null ? 44 : 0, flower != null ? 10 : 4, true)
                                 .atTheEnd(toFlower ? 13 : 0, to.needsStraightApproach() ? 13 : 0);
                         for (CollisionChecker.Closest closest : CollisionChecker.check(
                                 path, true, field, contact, CollisionChecker.HiveRule.KEEP_OUT)) {

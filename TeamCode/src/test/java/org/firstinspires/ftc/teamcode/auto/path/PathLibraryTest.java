@@ -41,7 +41,7 @@ public class PathLibraryTest {
         // Backing straight out is 9 in at the audience FLOWER and 7 in at the side one. The arm lifts while driving.
         if (name.startsWith("FLOWER")) {
             double armOut = CollisionChecker.armOutInches(path,
-                    PathSet.armHoldSeconds(Place.valueOf(name.split(" -> ")[0]), Place.valueOf(name.split(" -> ")[1])));
+                    Place.valueOf(name.split(" -> ")[0]), Place.valueOf(name.split(" -> ")[1]));
             return new CollisionChecker.Contact(armOut, name.startsWith("FLOWER_AUDIENCE") ? 8.9 : 7.2, besideWall);
         }
         return new CollisionChecker.Contact(0, 0, besideWall);

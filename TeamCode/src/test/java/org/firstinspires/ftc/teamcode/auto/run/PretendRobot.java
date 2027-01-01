@@ -44,6 +44,7 @@ class PretendRobot implements AutoRobot {
     double cornerAccuracy = Double.NaN; // if shots from the two corners are harder
     double slower = 1; // 1.2 = every drive takes 20% longer
     double shareOfTopSpeed = AutoConstants.EST_SHARE_OF_TOP_SPEED;
+    double acceleration = AutoConstants.EST_DRIVE_INCHES_PER_SECOND_SQUARED;
     double braking = 140; // Pedro brakes late and hard. Worked out from our tuned numbers.
     double headingOffDegrees = 0; // it drives this much crooked, until the time below
     double headingOffUntil = 0;
@@ -343,7 +344,7 @@ class PretendRobot implements AutoRobot {
             problem("a path starts " + Math.round(newPath.get(0).distance(pose)) + " in away from the robot");
         }
         path = newPath;
-        pathSeconds = PathTimer.secondsAlong(newPath, shareOfTopSpeed, braking);
+        pathSeconds = PathTimer.secondsAlong(newPath, shareOfTopSpeed, braking, acceleration);
         pathTime = 0;
     }
 

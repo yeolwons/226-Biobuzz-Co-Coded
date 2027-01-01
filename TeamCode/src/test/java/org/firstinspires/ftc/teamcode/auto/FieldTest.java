@@ -30,8 +30,8 @@ public class FieldTest {
 
     @Test
     public void ourFieldIsOneOfTheSizesWeCheckPathsFor() {
-        assertTrue("PathLibraryTest checks 141.5 and 144. Add yours there if it's outside that range.",
-                Field.OURS.sizeInches >= 141.5 && Field.OURS.sizeInches <= 144);
+        assertTrue("The path tests check 140.5, 141, 141.5 and 144. Add yours in CollisionChecker if it's outside that range.",
+                Field.OURS.sizeInches >= 140.5 && Field.OURS.sizeInches <= 144);
     }
 
     /** Found in the final review: on a 141 in field the route went 0.2 in into the wall. */

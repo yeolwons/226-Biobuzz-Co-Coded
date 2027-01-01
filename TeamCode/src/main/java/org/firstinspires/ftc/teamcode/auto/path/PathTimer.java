@@ -21,6 +21,11 @@ public class PathTimer {
 
     /** With a different top speed, and braking harder or softer than it speeds up. */
     public static double[] secondsAlong(Path path, double shareOfTopSpeed, double braking) {
+        return secondsAlong(path, shareOfTopSpeed, braking, AutoConstants.EST_DRIVE_INCHES_PER_SECOND_SQUARED);
+    }
+
+    /** And speeding up quicker or slower than our estimate. */
+    public static double[] secondsAlong(Path path, double shareOfTopSpeed, double braking, double acceleration) {
         Pose[] points = new Pose[STEPS + 1];
         for (int i = 0; i <= STEPS; i++) {
             points[i] = path.get((double) i / STEPS);
@@ -32,13 +37,12 @@ public class PathTimer {
             inches[i] = points[i].distance(points[i + 1]);
             speed[i + 1] = i + 1 < STEPS ? speedLimit(points[i], points[i + 1], inches[i], shareOfTopSpeed) : 0;
             if (i > 0) {
-                speed[i] = Math.min(speed[i], curveLimit(points[i - 1], points[i], points[i + 1], inches[i]));
+                speed[i] = Math.min(speed[i], curveLimit(points[i - 1], points[i], points[i + 1], inches[i], acceleration));
             }
         }
         speed[0] = 0;
 
         // Can't speed up faster than this, going forward. Same for slowing down, going backward.
-        double acceleration = AutoConstants.EST_DRIVE_INCHES_PER_SECOND_SQUARED;
         for (int i = 1; i <= STEPS; i++) {
             speed[i] = Math.min(speed[i], Math.sqrt(speed[i - 1] * speed[i - 1] + 2 * acceleration * inches[i - 1]));
         }
@@ -59,12 +63,12 @@ public class PathTimer {
     }
 
     /** Going around a curve uses up grip too: speed squared / radius can't be more than we can accelerate. */
-    private static double curveLimit(Pose before, Pose here, Pose after, double inches) {
+    private static double curveLimit(Pose before, Pose here, Pose after, double inches, double acceleration) {
         double directionIn = Math.atan2(here.y() - before.y(), here.x() - before.x());
         double directionOut = Math.atan2(after.y() - here.y(), after.x() - here.x());
         double bend = Math.abs(Math.IEEEremainder(directionOut - directionIn, 2 * Math.PI));
         if (bend < 1e-6) return Double.POSITIVE_INFINITY;
-        return Math.sqrt(AutoConstants.EST_DRIVE_INCHES_PER_SECOND_SQUARED * inches / bend);
+        return Math.sqrt(acceleration * inches / bend);
     }
 
     private static double speedLimit(Pose from, Pose to, double inches, double shareOfTopSpeed) {
