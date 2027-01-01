@@ -435,7 +435,7 @@ public class AutoExecutor {
         if (armDown && !usingArm && !holdingBalls
                 && pose.distance(paths.pose(armFlower)) > AutoConstants.FAST_ARM_UP_AFTER_INCHES) {
             setArm(false);
-            armFlower = null;
+            if (!armDown) armFlower = null;
         }
 
         boolean alongRow = busyAtSource && goingTo == settings.route.to(task.source)
@@ -456,6 +456,10 @@ public class AutoExecutor {
     }
 
     private void setArm(boolean down) {
+        // A move that starts too late would still be going after AUTO ends (G403).
+        double armStopsAt = now + times.armSeconds * AutoConstants.ARM_TIME_MARGIN;
+        if (onlyTask == null && armStopsAt > AutoConstants.AUTO_SECONDS) return;
+
         if (armDown != down) armMovedAt = now;
         armDown = down;
         robot.setArmDown(down);

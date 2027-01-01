@@ -92,7 +92,8 @@ class Match {
         if (armDownAt != null && !robot.armWantedDown()) {
             holds.add(robot.now - movedAt);
             armDownAt = null;
-        } else if (armDownAt != null && !Double.isNaN(movedAt) && robot.pose().distance(armDownAt) > 1.5) {
+        } else if (armDownAt != null && !Double.isNaN(movedAt) && robot.pose().distance(armDownAt) > 1.5
+                && robot.now < AutoConstants.AUTO_SECONDS - 1) { // in the last moments the arm stays down
             assertTrue("the intake stopped before the arm went up\n" + this, robot.intakeOn());
         }
         if (!sawTheEnd && executor.getStep() == AutoExecutor.Step.FINISHED) {

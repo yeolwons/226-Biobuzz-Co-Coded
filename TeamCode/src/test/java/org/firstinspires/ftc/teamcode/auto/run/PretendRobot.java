@@ -320,7 +320,8 @@ class PretendRobot implements AutoRobot {
 
     /** True if anything is still running. */
     boolean anythingOn() {
-        return path != null || intake != 0 || feed != 0 || rpmWanted != 0 || turretSpeed != 0;
+        boolean armMoving = armPosition > 0 && armPosition < 1;
+        return path != null || intake != 0 || feed != 0 || rpmWanted != 0 || turretSpeed != 0 || armMoving;
     }
 
     // ----- AutoRobot -----

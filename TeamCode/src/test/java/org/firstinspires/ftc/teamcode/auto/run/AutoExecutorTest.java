@@ -129,6 +129,17 @@ public class AutoExecutorTest {
         assertFalse(match.parked());
     }
 
+    /** Found in the final review: let go late, the arm was still going up after 30 s (G403). */
+    @Test
+    public void theArmNeverMovesAfterAutoEnds() {
+        for (double letGo = 27; letGo < 30; letGo += 0.05) {
+            Match match = fast();
+            match.robot.blockedFrom = 6.5; // in the FLOWER
+            match.robot.blockedUntil = letGo;
+            match.run(); // run() checks that nothing moves after 30 s
+        }
+    }
+
     @Test
     public void aSlowArmIsNeverRushed() {
         Match match = fast();
