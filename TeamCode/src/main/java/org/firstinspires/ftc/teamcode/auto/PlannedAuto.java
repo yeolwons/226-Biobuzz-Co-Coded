@@ -88,6 +88,7 @@ public abstract class PlannedAuto extends OpMode {
     @Override
     public void start() {
         resetRuntime(); // first, so our 30 s start when AUTO does
+        robot.turret.thisIsStraightAhead(); // again, in case someone straightened it after Init. TeleOp uses it too.
         if (!menu.isAlliancePicked()) return; // loop() says why
         PlannerSettings settings = menu.getSettings();
         kind().adjust(settings);
