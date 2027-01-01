@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.robot;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 
 public class Constants {
     // Hardware Map
@@ -40,6 +41,16 @@ public class Constants {
     public static Pose2D redGoal2 = new Pose2D(DistanceUnit.INCH, 12.25, 10, AngleUnit.DEGREES, 0);
     public static Pose2D blueGoal1 = new Pose2D(DistanceUnit.INCH, -12.25, -10, AngleUnit.DEGREES, 0);
     public static Pose2D blueGoal2 = new Pose2D(DistanceUnit.INCH, -12.25, 10, AngleUnit.DEGREES, 0);
+
+    /** The goal point TeleOp aims at for this CELL. The first goal is on the side away from the audience. */
+    public static Pose2D goalOn(AllianceColor alliance, HiveCell cell) {
+        if (alliance == AllianceColor.BLUE) return cell == HiveCell.FAR ? blueGoal1 : blueGoal2;
+        return cell == HiveCell.FAR ? redGoal1 : redGoal2;
+    }
+
+    // TeleOp: true = aim at the CELL the camera saw up. If it doesn't know, aim at the closest CELL, like
+    // before. Drivers can switch it with dpad left. false = always start with the closest CELL.
+    public static final boolean TELEOP_AIM_AT_RAISED_CELL = true;
 
     // ---------------------------------------------------------------------------------------
     // ROBOT SIZE: CAD, VERIFY ON ROBOT (MK6.2-Crucible, exported 2026-12-31).

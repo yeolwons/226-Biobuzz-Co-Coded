@@ -58,4 +58,20 @@ public class CameraViewTest {
             }
         }
     }
+
+    /** TeleOp remembers which CELL is up. If that's wrong, the camera must notice, even aimed at the wrong one. */
+    @Test
+    public void aWrongMemoryIsSeenFromTheRaisedSide() {
+        for (Field field : FIELDS) {
+            for (HiveCell up : HiveCell.values()) {
+                int side = up == HiveCell.FAR ? 1 : -1;
+                for (double x = 5; x <= 60; x += 5) {
+                    for (double y = 30; y <= 60; y += 5) {
+                        Pose robot = new Pose(field.centerInches + x, field.centerInches + side * y, 0);
+                        assertTrue(robot + " " + up, CameraView.tagsSeen(robot, up.opposite(), up, field) > 0);
+                    }
+                }
+            }
+        }
+    }
 }

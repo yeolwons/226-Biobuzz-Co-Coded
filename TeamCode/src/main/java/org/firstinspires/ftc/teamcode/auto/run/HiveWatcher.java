@@ -43,6 +43,11 @@ public class HiveWatcher {
         return tracker.getState();
     }
 
+    /** False if there's no Limelight, or it stopped sending data. */
+    public boolean isConnected() {
+        return limelight != null && limelight.isConnected();
+    }
+
     public String getStatus() {
         if (limelight == null) return "NOT IN THE ROBOT CONFIGURATION";
         return limelight.isConnected() ? "connected" : "NOT CONNECTED";

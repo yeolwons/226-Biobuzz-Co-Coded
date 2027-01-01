@@ -3,10 +3,14 @@ package org.firstinspires.ftc.teamcode.robot;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.auto.ShotTable;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
+import org.firstinspires.ftc.teamcode.auto.hive.KnownRaisedCell;
+import org.firstinspires.ftc.teamcode.auto.run.HiveWatcher;
 import org.firstinspires.ftc.teamcode.robot.subsystems.RGBIndicator.RGBIndicator;
 import org.firstinspires.ftc.teamcode.robot.subsystems.drivetrain.Drivetrain;
 import org.firstinspires.ftc.teamcode.robot.subsystems.flowerintake.FlowerIntake;
@@ -25,6 +29,7 @@ public class Robot {
     private Shooter shooter;
     private FlowerIntake flowerIntake;
     private Pinpoint pinpoint;
+    private HiveWatcher hive; // the Limelight on the turret. Everything works without it too.
 
     private RGBIndicator indicator;
 
@@ -39,6 +44,11 @@ public class Robot {
 
     private Constants.AllianceColor allianceColor;
 
+    private final KnownRaisedCell knownRaisedCell = new KnownRaisedCell();
+    private final ElapsedTime clock = new ElapsedTime();
+    private boolean aimAtRaisedCell = Constants.TELEOP_AIM_AT_RAISED_CELL;
+    private HiveCell raisedCell; // null if the camera doesn't know
+
     public Robot(HardwareMap hardwareMap, Gamepad gamepad1, Constants.AllianceColor allianceColor) {
         drivetrain = new Drivetrain(hardwareMap);
         intake = new Intake(hardwareMap);
@@ -49,6 +59,7 @@ public class Robot {
         flowerIntake = new FlowerIntake(hardwareMap);
         indicator = new RGBIndicator(hardwareMap);
         pinpoint = new Pinpoint(hardwareMap);
+        hive = new HiveWatcher(hardwareMap, allianceColor == Constants.AllianceColor.BLUE, turret);
         // pinpoint.setPose(-64, 66, 0);
 
         expansionHub = hardwareMap.get(LynxModule.class, Constants.expansionHub);
@@ -60,6 +71,7 @@ public class Robot {
     public void update() {
         updatePinpoint();
 
+        updateRaisedCell();
         updateDrive();
         updateIntake();
         updateTransfer();
@@ -69,6 +81,41 @@ public class Robot {
         updateIndicator();
 
         PoseStorage.updatePose(pinpoint.getX(), pinpoint.getY(), pinpoint.getHeading());
+    }
+
+    private void updateRaisedCell() {
+        if (gamepad1.dpadLeftWasPressed()) {
+            aimAtRaisedCell = !aimAtRaisedCell;
+        }
+
+        if (aimAtRaisedCell) {
+            hive.update(clock.seconds());
+            raisedCell = knownRaisedCell.update(hive.getState(), hive.isConnected());
+        } else {
+            raisedCell = null;
+        }
+    }
+
+    /** The CELL to shoot at: the one that's up if the camera knows, otherwise the closest one. */
+    private Pose2D getGoal() {
+        if (raisedCell != null) {
+            return Constants.goalOn(allianceColor, raisedCell);
+        }
+        return allianceColor == Constants.AllianceColor.BLUE
+                ? pinpoint.getClosestBlueGoal() : pinpoint.getClosestRedGoal();
+    }
+
+    /** For the Driver Station. */
+    public String getAimStatus() {
+        if (!aimAtRaisedCell) return "closest CELL (dpad left: use the camera)";
+        if (raisedCell == null) return "closest CELL, the camera doesn't know which is up";
+        return "raised CELL, " + (raisedCell == HiveCell.FAR ? "away from the audience" : "audience side")
+                + " (dpad left: closest)";
+    }
+
+    /** Call from the OpMode's stop(). */
+    public void stop() {
+        hive.stop();
     }
 
     private void updateDrive() {
@@ -136,13 +183,7 @@ public class Robot {
             runShooter = !runShooter;
         }
 
-        if (allianceColor == Constants.AllianceColor.BLUE) {
-            targetRPM = shooterRegression(pinpoint.getDistanceTo(pinpoint.getClosestBlueGoal()));
-        } else if (allianceColor == Constants.AllianceColor.RED) {
-            targetRPM = shooterRegression(pinpoint.getDistanceTo(pinpoint.getClosestRedGoal()));
-        } else {
-            targetRPM = 0;
-        }
+        targetRPM = shooterRegression(pinpoint.getDistanceTo(getGoal()));
 
         if (runShooter) {
             if (fixedTurret) {
@@ -164,15 +205,9 @@ public class Robot {
 
     // calculates the new ball velocity vector components for shooting on the move
     public double[] getBallVelocity() {
-        double dx = 0, dy = 0;
-
-        if (allianceColor == Constants.AllianceColor.BLUE) {
-            dx = pinpoint.getdx(pinpoint.getClosestBlueGoal());
-            dy = pinpoint.getdy(pinpoint.getClosestBlueGoal());
-        } else if (allianceColor == Constants.AllianceColor.RED) {
-            dx = pinpoint.getdx(pinpoint.getClosestRedGoal());
-            dy = pinpoint.getdy(pinpoint.getClosestRedGoal());
-        }
+        Pose2D goal = getGoal();
+        double dx = pinpoint.getdx(goal);
+        double dy = pinpoint.getdy(goal);
 
         double sqrt = Math.sqrt(dx * dx + dy * dy);
         double ux = dx / sqrt; // get unit vector components of ball velocity

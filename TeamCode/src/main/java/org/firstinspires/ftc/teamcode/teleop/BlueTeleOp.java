@@ -31,6 +31,8 @@ public class BlueTeleOp extends OpMode {
     @Override
     public void loop() {
         robot.update();
+        telemetry.addData("Aiming at", robot.getAimStatus());
+        telemetry.update();
 
         /*
         packet = new TelemetryPacket(false);
@@ -61,5 +63,10 @@ public class BlueTeleOp extends OpMode {
 
         telemetry.update();
          */
+    }
+
+    @Override
+    public void stop() {
+        robot.stop();
     }
 }
