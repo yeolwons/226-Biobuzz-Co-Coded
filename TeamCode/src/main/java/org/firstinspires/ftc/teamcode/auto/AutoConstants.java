@@ -55,8 +55,9 @@ public class AutoConstants {
 
     // Wait at most this long for the Pinpoint to take over the start position.
     public static final double POSITION_CHECK_SECONDS = 0.3;
-    // If our position suddenly jumps farther than this, the Pinpoint has failed and the robot stops.
+    // A jump farther than this is a bad reading. After this long without a good one, the robot stops for good.
     public static final double POSITION_JUMP_INCHES = 6;
+    public static final double POSITION_LOST_SECONDS = 0.2;
 
     // ----- Match log -----
     // One line this often, plus one for every decision. Saved when the auto ends.

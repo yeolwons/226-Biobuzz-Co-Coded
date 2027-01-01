@@ -6,6 +6,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
@@ -32,6 +33,8 @@ public class RobotHardware implements AutoRobot {
     private final Transfer transfer;
     private final FlowerIntake flowerIntake;
     private final Hood hood;
+    private final LimitedDrivetrain drivetrain;
+    private final GoBildaPinpointDriver pinpoint; // the same one the follower reads
     private boolean off = false;
 
     /**
@@ -53,12 +56,37 @@ public class RobotHardware implements AutoRobot {
         hood = new Hood(hardwareMap);
         hive = new HiveWatcher(hardwareMap, blueAlliance, turret);
 
+        drivetrain = new LimitedDrivetrain(new Mecanum(hardwareMap, Constants.drivetrainConfig), maxDrivePower);
         follower = new Follower(
                 new PinpointLocalizer(hardwareMap, Constants.localizerConfig),
-                new LimitedDrivetrain(new Mecanum(hardwareMap, Constants.drivetrainConfig), maxDrivePower),
+                drivetrain,
                 new Foresight(Constants.foresightConfig));
         follower.setPose(start);
         follower.update();
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Constants.localizerConfig.name.get());
+    }
+
+    /** READY when all is well. From the last update(). */
+    public String getPinpointStatus() {
+        return pinpoint.getDeviceStatus().toString();
+    }
+
+    /** The Pinpoint can't be read, or one of its pods is unplugged. Then the position stops changing. */
+    public boolean isPinpointFaulty() {
+        switch (pinpoint.getDeviceStatus()) {
+            case FAULT_BAD_READ:
+            case FAULT_X_POD_NOT_DETECTED:
+            case FAULT_Y_POD_NOT_DETECTED:
+            case FAULT_NO_PODS_DETECTED:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** No power to the wheels for now. The path isn't lost. */
+    public void setDrivingPaused(boolean paused) {
+        drivetrain.setPaused(paused);
     }
 
     /** Call when AUTO starts, with what was chosen during init. */

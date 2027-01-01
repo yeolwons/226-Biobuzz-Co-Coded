@@ -121,10 +121,11 @@ public class RouteStepTest extends OpMode {
         robot.update(getRuntime());
         if (gamepad1.bWasPressed()) executor.finish("B pressed");
 
-        PositionCheck.Result position = positionCheck.update(getRuntime(), robot.pose());
+        PositionCheck.Result position = positionCheck.update(getRuntime(), robot.pose(), robot.isPinpointFaulty());
+        robot.setDrivingPaused(position == PositionCheck.Result.UNSURE);
         if (position == PositionCheck.Result.WAIT) {
             robot.follower.setPose(paths.pose(STEPS[chosenStep].from));
-        } else {
+        } else if (position != PositionCheck.Result.UNSURE) {
             if (position == PositionCheck.Result.LOST && executor.getStep() != AutoExecutor.Step.FINISHED) {
                 executor.finish("THE PINPOINT LOST OUR POSITION. Check its cable.");
             }
@@ -134,6 +135,7 @@ public class RouteStepTest extends OpMode {
         telemetry.addData("Doing", executor.getStatus());
         telemetry.addData("Robot", "x %.1f, y %.1f, heading %.0f",
                 robot.pose().x(), robot.pose().y(), Math.toDegrees(robot.pose().heading()));
+        telemetry.addData("Pinpoint", "%s   (must be READY)", robot.getPinpointStatus());
         telemetry.addData("HIVE", "%s, Limelight %s", robot.hiveState(), robot.hive.getStatus());
         telemetry.addLine("B = stop");
         telemetry.update();

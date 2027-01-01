@@ -128,13 +128,17 @@ public abstract class PlannedAuto extends OpMode {
         double seconds = getRuntime();
         robot.update(seconds);
 
-        PositionCheck.Result position = positionCheck.update(seconds, robot.pose());
+        PositionCheck.Result position = positionCheck.update(seconds, robot.pose(), robot.isPinpointFaulty());
+        robot.setDrivingPaused(position == PositionCheck.Result.UNSURE);
+        boolean timeIsUp = seconds >= AutoConstants.AUTO_SECONDS - AutoConstants.STOP_BEFORE_END_SECONDS;
+        if (position == PositionCheck.Result.UNSURE && !timeIsUp) return;
         if (position == PositionCheck.Result.WAIT) {
             robot.follower.setPose(startPose());
             return;
         }
         if (position == PositionCheck.Result.LOST && executor.getStep() != AutoExecutor.Step.FINISHED) {
-            executor.finish("THE PINPOINT LOST OUR POSITION, so the robot stays still. Check its cable.");
+            executor.finish("THE PINPOINT LOST OUR POSITION, so the robot stays still. It says "
+                    + robot.getPinpointStatus() + ". Check its cables.");
         }
         executor.update(seconds);
 
@@ -149,6 +153,7 @@ public abstract class PlannedAuto extends OpMode {
         telemetry.addData("Tips", "%d of %d%s", executor.getWorld().getTips(), menu.getSettings().targetTips,
                 executor.getWorld().isLastTipAssumed() ? " (last one not seen yet)" : "");
         telemetry.addData("HIVE", robot.hiveState());
+        telemetry.addData("Pinpoint", robot.getPinpointStatus());
         telemetry.update();
     }
 

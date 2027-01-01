@@ -9,6 +9,7 @@ import java.util.Map;
 public class LimitedDrivetrain implements Drivetrain {
     private final Drivetrain drivetrain;
     private final double maxPower;
+    private boolean paused = false;
 
     /** @param maxPower 1 is full power, 0.3 is 30% */
     public LimitedDrivetrain(Drivetrain drivetrain, double maxPower) {
@@ -16,8 +17,17 @@ public class LimitedDrivetrain implements Drivetrain {
         this.maxPower = maxPower;
     }
 
+    /** While paused the wheels get no power. The follower keeps its path, so it can go on afterwards. */
+    public void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
     @Override
     public void drive(DrivePowers powers, boolean manual) {
+        if (paused) {
+            drivetrain.drive(new DrivePowers(0, 0, 0), manual);
+            return;
+        }
         // The busiest wheel gets the sum of all three.
         double busiest = Math.abs(powers.forward()) + Math.abs(powers.strafe()) + Math.abs(powers.turn());
         double scale = busiest > maxPower ? maxPower / busiest : 1;
