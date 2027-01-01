@@ -29,6 +29,8 @@ public class WorldState {
     private double cellLoad = AutoConstants.STARTING_NECTAR * AutoConstants.NECTAR_LOAD;
     private int tips = 0;
     private boolean lastTipAssumed = false; // true until the camera agrees
+    private boolean sawLastTipSwing = false;
+    private boolean sawHive = false; // the camera has seen our HIVE at least once
     private double loadBeforeLastTip = 0;   // so a wrong guess can be taken back
     private boolean fixingAMiss = false; // true from when we notice a miss until the next tip
     private boolean partnerShotsCounted;
@@ -100,6 +102,7 @@ public class WorldState {
 
         countPartnerShots();
 
+        if (seen != HiveState.UNKNOWN) sawHive = true;
         if (seen != HiveState.SWINGING) {
             swingStartedSeconds = Double.NaN;
         } else if (Double.isNaN(swingStartedSeconds)) {
@@ -168,6 +171,7 @@ public class WorldState {
         raisedCell = raisedCell.opposite();
         cellLoad = 0; // it spilled, and the CELL that is up now was empty
         lastTipAssumed = assumed;
+        sawLastTipSwing = sawSwing;
         sawSwing = false;
         fixingAMiss = false;
     }
@@ -246,5 +250,14 @@ public class WorldState {
 
     public boolean isLastTipAssumed() {
         return lastTipAssumed;
+    }
+
+    /**
+     * Good enough to stop for. From a shooting spot the tags turn away when the HIVE tips, so we rarely see
+     * the end of it. We're sure if we saw it swing. If the camera never saw the HIVE at all, looking
+     * longer won't help, so then we go by the shots.
+     */
+    public boolean isSureOfLastTip() {
+        return !lastTipAssumed || sawLastTipSwing || !sawHive;
     }
 }

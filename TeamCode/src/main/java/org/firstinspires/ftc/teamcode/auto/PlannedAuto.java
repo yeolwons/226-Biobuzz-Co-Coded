@@ -1,0 +1,132 @@
+package org.firstinspires.ftc.teamcode.auto;
+
+import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+
+import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
+import org.firstinspires.ftc.teamcode.auto.path.PathSet;
+import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
+import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
+import org.firstinspires.ftc.teamcode.auto.run.AutoExecutor;
+import org.firstinspires.ftc.teamcode.auto.run.AutoMenu;
+import org.firstinspires.ftc.teamcode.auto.run.MatchLog;
+import org.firstinspires.ftc.teamcode.auto.run.RobotHardware;
+import org.firstinspires.ftc.teamcode.robot.utils.MatchCheck;
+
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Every auto that uses the planner works like this one. OneTipAuto only says how many tips it may go for.
+ *
+ * Before Init: robot at its start, turret pointing straight ahead, arm up, 4 balls loaded.
+ */
+public abstract class PlannedAuto extends OpMode {
+    private final AutoMenu menu = new AutoMenu(mostTips());
+    private RobotHardware robot;
+    private PathSet paths;
+    private AutoExecutor executor;
+    private MatchLog log;
+    private double batteryVolts;
+    private double nextBatteryCheck = 0;
+
+    /** The most tips this auto may go for. */
+    protected abstract int mostTips();
+
+    /** Change the planner's settings here, if this auto needs something special. */
+    protected void adjust(PlannerSettings settings) {
+    }
+
+    @Override
+    public void init() {
+        buildPaths();
+        // Nothing moves except the flower arm, which goes up if it isn't already.
+        robot = new RobotHardware(hardwareMap, menu.isBlueAlliance(), startPose(), 1, false);
+        telemetry.log().setCapacity(12);
+    }
+
+    @Override
+    public void init_loop() {
+        readMenuButtons();
+        robot.updateCameraOnly(getRuntime());
+
+        telemetry.addLine("dpad: up/down to pick, left/right to change");
+        for (String line : menu.getLines()) telemetry.addLine(line);
+        telemetry.addLine();
+        telemetry.addData("Limelight", "%s, sees HIVE: %s", robot.hive.getStatus(), robot.hiveState());
+        telemetry.addData("Battery", "%.1f V", robot.shooter.getBatteryVoltage());
+        MatchCheck.addDashboardWarning(telemetry);
+        telemetry.addLine("Turret straight ahead? Arm up? 4 balls in?");
+        telemetry.update();
+    }
+
+    private void readMenuButtons() {
+        if (gamepad1.dpadUpWasPressed()) menu.up();
+        if (gamepad1.dpadDownWasPressed()) menu.down();
+
+        boolean left = gamepad1.dpadLeftWasPressed();
+        boolean right = gamepad1.dpadRightWasPressed();
+        if (left) menu.left();
+        if (right) menu.right();
+        if (left || right) {
+            buildPaths(); // takes a moment, so only when something changed
+            robot.hive.startOver(menu.isBlueAlliance());
+        }
+    }
+
+    private void buildPaths() {
+        paths = PathSet.forRoute(menu.getRoute(), menu.isBlueAlliance(), Field.OURS);
+    }
+
+    private Pose startPose() {
+        return paths.pose(menu.getRoute().start);
+    }
+
+    @Override
+    public void start() {
+        PlannerSettings settings = menu.getSettings();
+        adjust(settings);
+        TravelTimes times = new TravelTimes();
+        paths.giveTimesTo(times);
+
+        log = new MatchLog(getClass().getSimpleName() + ", " + menu.getSummary());
+        executor = new AutoExecutor(robot, paths, Field.OURS, menu.isBlueAlliance(), settings, times, message -> {
+            telemetry.log().add(message);
+            log.event(message);
+        });
+        robot.startMatch(menu.isBlueAlliance(), startPose());
+        resetRuntime();
+    }
+
+    @Override
+    public void loop() {
+        double seconds = getRuntime();
+        robot.update(seconds);
+        executor.update(seconds);
+
+        if (seconds >= nextBatteryCheck) { // reading it is slow, so not every loop
+            batteryVolts = robot.shooter.getBatteryVoltage();
+            nextBatteryCheck = seconds + 1;
+        }
+        log.update(seconds, robot.pose(), executor, batteryVolts);
+
+        telemetry.addData("Time", "%.1f s", seconds);
+        telemetry.addData("Doing", executor.getStatus());
+        telemetry.addData("Tips", "%d of %d%s", executor.getWorld().getTips(), menu.getSettings().targetTips,
+                executor.getWorld().isLastTipAssumed() ? " (last one not seen yet)" : "");
+        telemetry.addData("HIVE", robot.hiveState());
+        telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        if (robot != null) robot.stop();
+        if (log == null) return;
+
+        String time = new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(new Date());
+        telemetry.log().add(log.save(new File(AppUtil.ROBOT_DATA_DIR, "auto-logs"), "auto-" + time + ".csv"));
+        telemetry.update();
+    }
+}

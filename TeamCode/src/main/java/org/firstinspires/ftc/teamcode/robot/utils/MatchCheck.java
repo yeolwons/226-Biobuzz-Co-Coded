@@ -13,6 +13,12 @@ public class MatchCheck {
      * It stays off after a restart, until someone runs that OpMode again.
      */
     public static void warnIfDashboardOn(Telemetry telemetry) {
+        addDashboardWarning(telemetry);
+        telemetry.update();
+    }
+
+    /** The same, for OpModes that call telemetry.update() themselves. */
+    public static void addDashboardWarning(Telemetry telemetry) {
         FtcDashboard dashboard = FtcDashboard.getInstance();
 
         if (dashboard != null && dashboard.isEnabled()) {
@@ -21,6 +27,5 @@ public class MatchCheck {
         } else {
             telemetry.addLine("Dashboard is off. OK for a match.");
         }
-        telemetry.update();
     }
 }

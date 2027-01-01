@@ -49,6 +49,12 @@ public class AutoConstants {
     // Switch everything off this long before AUTO ends (G403).
     public static final double STOP_BEFORE_END_SECONDS = 0.1;
 
+    // ----- Match log -----
+    // One line this often, plus one for every decision. Saved when the auto ends.
+    public static final double LOG_SECONDS = 0.1;
+    // Older log files are deleted, so they can't fill up the Control Hub.
+    public static final int LOG_FILES_TO_KEEP = 40;
+
     // After this long we shoot anyway and say so on the Driver Station, so one bad reading
     // can't stop the whole auto.
     public static final double READY_TO_SHOOT_TIMEOUT_SECONDS = 2.0;

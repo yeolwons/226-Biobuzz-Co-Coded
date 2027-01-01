@@ -76,6 +76,7 @@ public class AutoExecutor {
     private int ballsFed;
     private double ballStarted;
     private int failedShots = 0;
+    private int shotsFired = 0;
     private boolean firstShot = true;
     private double turretTarget = 0;
     private boolean doneLooking; // on this drive the turret stopped following the HIVE
@@ -501,6 +502,7 @@ public class AutoExecutor {
         }
         robot.setFeed(1);
         world.shotFired();
+        shotsFired++;
         ballsFed++;
         ballStarted = now;
     }
@@ -557,6 +559,10 @@ public class AutoExecutor {
         if (step != Step.FINISHED) say("FINISHED: " + why);
         step = Step.FINISHED;
         robot.turnOff();
+    }
+
+    public int getShotsFired() {
+        return shotsFired;
     }
 
     public Step getStep() {

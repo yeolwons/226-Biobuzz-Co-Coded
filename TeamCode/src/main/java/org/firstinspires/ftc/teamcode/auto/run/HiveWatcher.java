@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.robot.subsystems.turret.Turret;
 public class HiveWatcher {
     private final Limelight limelight; // null if it isn't in the robot configuration
     private final Turret turret;
-    private final HiveTracker tracker;
+    private HiveTracker tracker;
 
     public HiveWatcher(HardwareMap hardwareMap, boolean blueAlliance, Turret turret) {
         this.turret = turret;
@@ -25,6 +25,11 @@ public class HiveWatcher {
             // Keep going. A missing camera must not stop our auto.
         }
         limelight = found;
+    }
+
+    /** Forgets everything seen so far. Call when AUTO starts, so nothing from init counts as a tip. */
+    public void startOver(boolean blueAlliance) {
+        tracker = new HiveTracker(blueAlliance);
     }
 
     public void update(double nowSeconds) {

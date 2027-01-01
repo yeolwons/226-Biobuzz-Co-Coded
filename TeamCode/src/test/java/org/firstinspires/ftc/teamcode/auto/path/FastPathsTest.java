@@ -135,6 +135,25 @@ public class FastPathsTest {
         }
     }
 
+    /** PARK counts if we're at least partly in the LOADING ZONE: 11 in from our wall, 23 in long. */
+    @Test
+    public void bothRoutesParkWellInsideTheLoadingZone() {
+        for (Field field : FIELDS) {
+            for (Route route : Route.values()) {
+                Pose park = PathSet.forRoute(route, true, field).pose(route.park);
+                // Both park facing along the wall. The zone is the tile next to the middle of our wall.
+                double nearSide = park.x() + 6.18;
+                double into = Math.min(nearSide - (field.sizeInches - 11), 12.37);
+                boolean awayFromAudience = Math.sin(park.heading()) > 0;
+                double low = park.y() - (awayFromAudience ? 7.34 : 10.51);
+                double high = park.y() + (awayFromAudience ? 10.51 : 7.34);
+                double along = Math.min(high, field.centerInches - 24.5) - Math.max(low, field.centerInches - 47.5);
+                assertTrue(route + " is " + into + " in into the zone", into > 2);
+                assertTrue(route + " overlaps " + along + " in of it", along > 2);
+            }
+        }
+    }
+
     /** CameraViewTest has the reasons. This checks the real shooting spots. */
     @Test
     public void theCameraSeesTheCellFromEveryShootingSpot() {

@@ -221,12 +221,44 @@ public class PlannerTest {
     }
 
     @Test
-    public void rule3DoesNotTrustAGuess() {
+    public void staysToCheckTheLastTipBeforeDrivingOff() {
+        settings.targetTips = 1;
+        world.update(0.5, HiveState.FAR_UP);
+        shoot(4);
+        world.update(1, HiveState.FAR_UP);
+        assertEquals("it may have missed", Decision.Task.WAIT, decide().task);
+        world.update(1.5, HiveState.SWINGING);
+        assertEquals(Decision.Task.WAIT, decide().task);
+        world.update(2.2, HiveState.UNKNOWN); // the tags turned away
+        assertEquals("we saw it swing, so that's a tip", Decision.Task.PARK, decide().task);
+    }
+
+    @Test
+    public void aMissedLastTipIsTriedAgain() {
+        settings.targetTips = 1;
+        world.update(0.5, HiveState.FAR_UP);
+        shoot(4);
+        world.update(3, HiveState.FAR_UP); // it should have tipped by now
+        assertEquals(Decision.Task.COLLECT, decide().task);
+    }
+
+    @Test
+    public void doesNotTrustAGuessIfTheCameraLostTheHive() {
+        settings.targetTips = 1;
+        world.update(0.5, HiveState.FAR_UP);
+        shoot(4);
+        world.update(3, HiveState.UNKNOWN); // no swing seen
+        assertEquals(1, world.getTips());
+        assertEquals("keep going until the camera agrees", Decision.Task.COLLECT, decide().task);
+    }
+
+    @Test
+    public void withoutACameraItParksAfterEnoughShots() {
         settings.targetTips = 1;
         shoot(4);
         world.update(3, HiveState.UNKNOWN);
         assertEquals(1, world.getTips());
-        assertEquals("keep going until the camera agrees", Decision.Task.COLLECT, decide().task);
+        assertEquals("looking longer won't help", Decision.Task.PARK, decide().task);
     }
 
     @Test

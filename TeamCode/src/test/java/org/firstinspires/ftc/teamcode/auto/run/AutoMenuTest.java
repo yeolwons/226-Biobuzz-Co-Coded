@@ -1,0 +1,49 @@
+package org.firstinspires.ftc.teamcode.auto.run;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.firstinspires.ftc.teamcode.auto.plan.PartnerMode;
+import org.firstinspires.ftc.teamcode.auto.plan.Route;
+import org.junit.Test;
+
+public class AutoMenuTest {
+    @Test
+    public void changesEveryChoice() {
+        AutoMenu menu = new AutoMenu(3);
+        assertTrue(menu.isBlueAlliance());
+        menu.right();
+        assertFalse(menu.isBlueAlliance());
+        menu.down();
+        menu.right();
+        assertEquals(Route.BACKUP, menu.getRoute());
+        menu.down();
+        menu.right();
+        menu.down();
+        menu.left();
+
+        assertEquals(2, menu.getSettings().targetTips);
+        assertEquals(Route.BACKUP, menu.getSettings().route);
+        assertEquals(PartnerMode.SHOOTS, menu.getSettings().partnerMode);
+    }
+
+    @Test
+    public void goesAroundAndKeepsTipsInRange() {
+        AutoMenu menu = new AutoMenu(1);
+        menu.up(); // from the first line to the last
+        menu.right();
+        menu.left();
+        menu.left();
+        assertEquals(1, menu.getSettings().targetTips);
+        assertTrue(menu.getLines().get(3).startsWith(">"));
+    }
+
+    @Test
+    public void saysWhichWallToTouch() {
+        AutoMenu menu = new AutoMenu(1);
+        assertTrue(menu.getLines().get(1).contains("far wall"));
+        menu.right(); // red
+        assertTrue(menu.getLines().get(1).contains("audience wall"));
+    }
+}

@@ -62,6 +62,17 @@ public class RobotHardware implements AutoRobot {
         follower.update();
     }
 
+    /** Call when AUTO starts, with what was chosen during init. */
+    public void startMatch(boolean blueAlliance, Pose start) {
+        hive.startOver(blueAlliance);
+        follower.setPose(start);
+    }
+
+    /** During init: reads the camera and powers nothing. */
+    public void updateCameraOnly(double nowSeconds) {
+        hive.update(nowSeconds);
+    }
+
     /** Reads the sensors and runs the motor controllers. Nothing in here waits. */
     public void update(double nowSeconds) {
         follower.update();

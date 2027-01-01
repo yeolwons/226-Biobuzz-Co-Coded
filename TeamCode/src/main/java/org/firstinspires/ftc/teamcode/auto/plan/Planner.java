@@ -34,18 +34,24 @@ public class Planner {
             return Decision.waitHere("shot enough, checking for a tip");
         }
 
-        // 3. We have all the tips we want, and the last one wasn't just a guess.
-        if (world.getTips() >= settings.targetTips && !world.isLastTipAssumed()) {
+        // 3. That should have been the last tip we want. Stay and make sure, if we could still fix a miss.
+        boolean lastTipPending = world.isWaitingForTip() && world.getTips() + 1 >= settings.targetTips;
+        if (lastTipPending && isAtShootingSpot(world) && !world.isSwingStuck() && canFixAMiss(world)) {
+            return Decision.waitHere("checking that the last tip worked");
+        }
+
+        // 4. We have all the tips we want.
+        if (world.getTips() >= settings.targetTips && world.isSureOfLastTip()) {
             return Decision.park(settings.route.park, "got " + world.getTips() + " tips");
         }
 
-        // 4. We have a safe number of tips and can't finish another one, so don't risk being late.
+        // 5. We have a safe number of tips and can't finish another one, so don't risk being late.
         boolean lateTip = settings.tipBeatsPark && canStillFinishATip(world);
         if (world.getTips() >= AutoConstants.PLAN_SAFE_TIPS && !canFinishAnotherTip(world) && !lateTip) {
             return Decision.park(settings.route.park, "no time to finish tip " + (world.getTips() + 1));
         }
 
-        // 5. Shoot when we can finish the tip, or when we're full.
+        // 6. Shoot when we can finish the tip, or when we're full.
         boolean canFinishTip = needed > 0 && held >= needed;
         boolean full = held >= settings.shootWhenHolding;
         if (canFinishTip || full) {
@@ -53,7 +59,7 @@ public class Planner {
             if (shoot != null) return shoot;
         }
 
-        // 6. Get more, if there is time to come back and shoot them.
+        // 7. Get more, if there is time to come back and shoot them.
         if (!full) {
             Source next = nextSource(world, held, needed);
             if (next != null) {
@@ -63,7 +69,7 @@ public class Planner {
             }
         }
 
-        // 7. Nothing else fits, so use what we have. It still fills the CELL for TELEOP.
+        // 8. Nothing else fits, so use what we have. It still fills the CELL for TELEOP.
         if (held > 0) {
             Decision shoot = shootIfItFits(world, "no time to collect more");
             if (shoot != null) return shoot;
@@ -163,6 +169,14 @@ public class Planner {
             }
         }
         return best;
+    }
+
+    /** If it turns out we missed, is there a source close enough to try again? */
+    private boolean canFixAMiss(WorldState world) {
+        for (Source source : settings.order()) {
+            if (ballsAt(world, source) > 0 && collectFits(world, source)) return true;
+        }
+        return false;
     }
 
     private int ballsAt(WorldState world, Source source) {

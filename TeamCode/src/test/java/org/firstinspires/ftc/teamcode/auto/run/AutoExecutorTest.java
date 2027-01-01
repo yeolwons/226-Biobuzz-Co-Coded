@@ -237,13 +237,73 @@ public class AutoExecutorTest {
         assertTrue("" + match, match.parked());
     }
 
-    @Test
-    public void aTargetOfOneTipParksEarly() {
-        Match match = fast();
+    // ----- One Tip Auto -----
+
+    private static Match oneTip(boolean blue, Route route, long seed) {
+        Match match = new Match(blue, route, seed);
         match.settings.targetTips = 1;
-        match.run();
-        assertEquals("" + match, 1, match.robot.tips);
-        assertTrue("" + match, match.parked());
+        match.settings.shootFromCorners = false;
+        return match;
+    }
+
+    @Test
+    public void oneTipShootsItsPreloadsAndGoesStraightToPark() {
+        for (Route route : Route.values()) {
+            Match match = oneTip(true, route, 1).run();
+            assertEquals("" + match, 1, match.robot.tips);
+            assertEquals("no extra driving or shooting\n" + match, 4, match.robot.shots);
+            assertFalse("" + match, match.logHas("COLLECT"));
+            assertTrue("" + match, match.parked());
+        }
+    }
+
+    @Test
+    public void oneTipTriesAgainAfterMissing() {
+        for (Route route : Route.values()) {
+            Match match = oneTip(true, route, 1);
+            match.robot.tipLoad = AutoConstants.TIP_LOAD + 2; // like missing 2 of the 4 preloads
+            match.run();
+            assertEquals("" + match, 1, match.robot.tips);
+            assertTrue("" + match, match.logHas("fix a miss"));
+            assertTrue("" + match, match.parked());
+        }
+    }
+
+    @Test
+    public void oneTipLeavesAndParksEvenIfItCantShoot() {
+        for (Route route : Route.values()) {
+            Match match = oneTip(false, route, 1);
+            match.robot.shooterWorks = false;
+            match.run();
+            assertTrue("" + match, match.parked());
+        }
+    }
+
+    /** Our fallback has to park in every match that isn't blocked near the end. */
+    @Test
+    public void oneTipAlwaysParksAndUsuallyTips() {
+        int tipped = 0;
+        int matches = 400;
+        for (int i = 0; i < matches; i++) {
+            Random random = new Random(1000 + i);
+            Match match = oneTip(random.nextBoolean(), random.nextBoolean() ? Route.FAST : Route.BACKUP, i);
+            match.robot.accuracy = 0.7 + 0.3 * random.nextDouble();
+            match.robot.slower = 0.9 + 0.35 * random.nextDouble();
+            match.robot.turretDegreesPerSecond = 120 + 300 * random.nextDouble();
+            match.robot.cameraWorks = random.nextInt(8) != 0;
+            match.robot.tipLoad = 7 + random.nextInt(3);
+            match.robot.tipDelaySeconds = 0.2 + random.nextDouble();
+            match.robot.swingSeconds = 0.6 + random.nextDouble();
+            if (random.nextInt(4) == 0) { // a short block, early enough to recover from
+                match.robot.blockedFrom = 15 * random.nextDouble();
+                match.robot.blockedUntil = match.robot.blockedFrom + 2 * random.nextDouble();
+            }
+            match.run();
+            assertTrue("" + match, match.parked());
+            if (match.robot.tips >= 1) tipped++;
+        }
+        System.out.println("One Tip Auto: " + tipped + " of " + matches + " matches with trouble got a tip");
+        assertTrue("only " + tipped, tipped > 0.85 * matches);
     }
 
     /** Whatever happens, it ends switched off, never breaks a rule we can check, and almost always parks. */
