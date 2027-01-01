@@ -100,7 +100,7 @@ OpMode: **One Tip Auto**, in the autonomous list. See [phase-5-one-tip-auto.md](
 - [ ] Run it with balls. It must wait at the start until the HIVE has tipped, then park.
 - [ ] Load only 2 balls. It must notice the HIVE didn't tip, fetch more, and try again.
 - [ ] Unplug the Limelight and run it. It must still shoot and park.
-- [ ] Choose the **wrong** alliance without starting. The camera line must say WRONG.
+- [ ] On the FAST start, choose the **wrong** alliance without starting. The camera line must **not** say OK.
 - [ ] Hold the robot for 2 seconds on its way. It must carry on, and park.
 - [ ] Repeat the first run as the other alliance, and from the other start position.
 - [ ] Open the log file. Is the slowest loop under 100 ms?

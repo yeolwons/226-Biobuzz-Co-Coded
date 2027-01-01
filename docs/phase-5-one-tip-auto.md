@@ -31,7 +31,7 @@ So there is plenty of time to spare, even on a slow robot.
 | Partner | Leaves us 4 balls, shoots their 4, or nothing |
 | Tips to go for | 1 (this auto only goes for 1) |
 
-4. Check the screen: Limelight connected, camera **OK**, battery, **Dashboard off**. If the camera line says **WRONG**, check the alliance, how the HIVE is set, and the tag heights. On the BACKUP start the camera can't see our tags during init, and that's normal.
+4. Check the screen: Limelight connected, camera **OK**, battery, **Dashboard off**. On the FAST start, if the camera line says anything but **OK**, check the alliance, how the HIVE is set, and the tag heights. On the BACKUP start the camera can't see our tags during init, and that's normal.
 5. Press Start.
 
 **The choices go back to BLUE and FAST every time you press Init.** Check them before every match.
