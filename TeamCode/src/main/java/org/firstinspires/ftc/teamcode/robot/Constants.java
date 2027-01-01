@@ -91,9 +91,9 @@ public class Constants {
 
     // Limelight, mounted on the turret (NOT on the moving hood). It turns with the turret and faces
     // the same way the shooter does. Measured from the turret's axis.
-    // TODO: NOT BUILT YET. These are the PLAN, not CAD and not measured. Measure all four once it's
-    // mounted. Keep everything within about 5 in of the turret's axis, or the robot breaks the
-    // 18 in start limit when the turret points backward.
+    // TODO: it is mounted, but NOT MEASURED. These four are still the PLAN. How to measure each one is in
+    // docs/phase-1-hive-test.md. No part of the camera may stick out more than 4.8 in from the turret's
+    // axis, or the robot is over the 18 in start limit when the turret points backward.
     public static final double LIMELIGHT_FORWARD_OF_TURRET_INCHES = 4.0; // PLAN, measure on robot
     public static final double LIMELIGHT_LEFT_OF_TURRET_INCHES = 0.0; // PLAN, measure on robot
     public static final double LIMELIGHT_HEIGHT_INCHES = 12.0; // PLAN, measure on robot

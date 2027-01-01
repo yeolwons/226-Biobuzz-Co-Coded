@@ -25,7 +25,7 @@ public class MatchCheck {
             telemetry.addLine("!!! DASHBOARD IS ON: NOT ALLOWED IN A MATCH !!!");
             telemetry.addLine("Run TeleOp \"Enable/Disable Dashboard\" to turn it off.");
         } else {
-            telemetry.addLine("Dashboard is off. OK for a match.");
+            telemetry.addLine("FTC Dashboard is off.");
         }
     }
 }
