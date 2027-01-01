@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.plan;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 import org.junit.Test;
 
@@ -94,6 +95,8 @@ public class PlannerTest {
         assertEquals(Source.FLOWER_AUDIENCE, decide().source);
 
         settings.sourceOrder = new Source[]{Source.PARTNER, Source.FLOWER_SIDE};
+        assertEquals("our partner may still be there", Source.FLOWER_SIDE, decide().source);
+        world.update(AutoConstants.PLAN_PARTNER_OUT_BY_SECONDS, HiveState.UNKNOWN);
         assertEquals(Source.PARTNER, decide().source);
     }
 
@@ -143,6 +146,7 @@ public class PlannerTest {
         shoot(4);
         assertEquals(Place.FAST_FLOWER_AUDIENCE, decide().place);
         world.sourceIsEmpty(Source.FLOWER_AUDIENCE);
+        world.update(AutoConstants.PLAN_PARTNER_OUT_BY_SECONDS, HiveState.UNKNOWN);
         assertEquals("their balls aren't there, so skip on", Place.FAST_CORNER, decide().place);
         world.sourceIsEmpty(Source.PARTNER);
         assertEquals(Place.FAST_FLOWER_SIDE, decide().place);

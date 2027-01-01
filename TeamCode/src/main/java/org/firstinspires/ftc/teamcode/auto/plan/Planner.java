@@ -81,7 +81,12 @@ public class Planner {
     /** Check this every loop, even in the middle of a task. */
     public boolean mustPark(WorldState world) {
         if (settings.tipBeatsPark && canStillFinishATip(world)) return false;
-        return world.getTimeLeftSeconds() <= secondsFromHere(world, settings.route.park) + AutoConstants.PARK_MARGIN_SECONDS;
+        return world.getTimeLeftSeconds() <= secondsFromHere(world, settings.route.park) + parkMarginSeconds(world);
+    }
+
+    private double parkMarginSeconds(WorldState world) {
+        return AutoConstants.PARK_MARGIN_SECONDS
+                + (world.wasBlocked() ? AutoConstants.EXTRA_PARK_MARGIN_AFTER_BLOCK_SECONDS : 0);
     }
 
     /** We hold enough, and there's time to get them in before AUTO ends, ignoring PARK. */
@@ -124,7 +129,7 @@ public class Planner {
             y = spot.blueY;
         }
         return needed <= 0 && seconds + times.driveSeconds(x, y, settings.route.park)
-                + AutoConstants.PARK_MARGIN_SECONDS <= world.getTimeLeftSeconds();
+                + parkMarginSeconds(world) <= world.getTimeLeftSeconds();
     }
 
     /** SHOOT, or WAIT if we're there but the HIVE is moving, or null if we can't. */
@@ -139,7 +144,7 @@ public class Planner {
         double seconds = secondsFromHere(world, spot)
                 + times.shootSeconds(balls)
                 + times.driveSeconds(spot, settings.route.park)
-                + AutoConstants.PARK_MARGIN_SECONDS;
+                + parkMarginSeconds(world);
 
         if (seconds <= world.getTimeLeftSeconds()) return Decision.shoot(spot, balls, reason);
         if (settings.tipBeatsPark && canStillFinishATip(world)) {
@@ -157,13 +162,13 @@ public class Planner {
         return fresh != null ? fresh : nextSource(world, held, needed, true);
     }
 
-    /** @param failedBefore look only at sources we couldn't reach before, or only at the others */
-    private Source nextSource(WorldState world, int held, int needed, boolean failedBefore) {
+    /** @param lastChoices look only at the sources we'd rather not use now, or only at the others */
+    private Source nextSource(WorldState world, int held, int needed, boolean lastChoices) {
         Source best = null;
         double bestSeconds = Double.POSITIVE_INFINITY;
 
         for (Source source : settings.order()) {
-            if (world.hasFailedBefore(source) != failedBefore) continue;
+            if (isLastChoice(world, source) != lastChoices) continue;
             int balls = ballsAt(world, source);
             boolean worthIt = balls >= AutoConstants.PLAN_MIN_PICKUP || (balls > 0 && held + balls >= needed);
             if (!worthIt || !collectFits(world, source)) continue;
@@ -176,6 +181,14 @@ public class Planner {
             }
         }
         return best;
+    }
+
+    /** We couldn't reach it before, or our partner may still be in that corner. */
+    private boolean isLastChoice(WorldState world, Source source) {
+        double arriveAt = AutoConstants.AUTO_SECONDS - world.getTimeLeftSeconds()
+                + secondsFromHere(world, settings.route.from(source));
+        boolean partnerMayBeThere = source == Source.PARTNER && arriveAt < AutoConstants.PLAN_PARTNER_OUT_BY_SECONDS;
+        return world.hasFailedBefore(source) || partnerMayBeThere;
     }
 
     /** If it turns out we missed, is there a source close enough to try again? */
@@ -198,7 +211,7 @@ public class Planner {
         Place spot = nearestShootingSpot(world, to.blueX, to.blueY);
         return secondsToCollectAndShoot(world, source)
                 + times.driveSeconds(spot, settings.route.park)
-                + AutoConstants.PARK_MARGIN_SECONDS <= world.getTimeLeftSeconds();
+                + parkMarginSeconds(world) <= world.getTimeLeftSeconds();
     }
 
     private double secondsToCollectAndShoot(WorldState world, Source source) {

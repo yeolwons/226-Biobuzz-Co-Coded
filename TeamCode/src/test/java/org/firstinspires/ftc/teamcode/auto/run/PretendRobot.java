@@ -58,6 +58,7 @@ class PretendRobot implements AutoRobot {
     final Map<Source, Integer> balls = new EnumMap<>(Source.class);
     private Map<Source, Integer> ballsAtStart;
     final Set<Integer> missedShots = new HashSet<>(); // 1 = our first shot
+    double partnerBallsAt = AutoConstants.PLAN_PARTNER_OUT_BY_SECONDS; // when they're in the corner
     int partnerShots = 0;
     double partnerShootsFrom = 6;
 
@@ -67,6 +68,7 @@ class PretendRobot implements AutoRobot {
     int mostHeld = 4;
     int shots = 0;
     int shotsAtLoweredCell = 0;
+    int feedsWhileEmpty = 0; // thought it had balls, but didn't
     int shotsWhileSeenSwinging = 0;
     final List<String> problems = new ArrayList<>();
 
@@ -176,6 +178,7 @@ class PretendRobot implements AutoRobot {
                     problem("the arm isn't all the way down, " + Math.round(inches) + " in from " + source);
                 }
             }
+            if (source == Source.PARTNER && now < partnerBallsAt) continue;
             // A row of balls goes in while we drive into it. At a FLOWER we have to stand still.
             if (inches > (source.isFlower() ? 1 : 4) || intake <= 0 || balls.get(source) == 0) continue;
 
@@ -208,6 +211,7 @@ class PretendRobot implements AutoRobot {
             nextBallAt = Double.POSITIVE_INFINITY;
             return;
         }
+        if (Double.isInfinite(nextBallAt) && held == 0) feedsWhileEmpty++;
         if (Double.isInfinite(nextBallAt)) nextBallAt = now + 0.6 * secondsPerBall; // partway through its turn
         if (now < nextBallAt || held == 0) return;
 

@@ -163,6 +163,22 @@ public class AutoExecutorTest {
         }
     }
 
+    /** Found in the Phase 6 review: stopped at the FLOWER, it thought it had our partner's balls. */
+    @Test
+    public void blockedLeavingAFlowerItKnowsItIsEmpty() {
+        int blocked = 0;
+        for (double from = 9.6; from < 10.25; from += 0.05) { // still near the FLOWER
+            Match match = fast();
+            match.robot.blockedFrom = from;
+            match.robot.blockedUntil = from + 1.2;
+            match.run();
+            if (!match.logHas("FAST_CORNER: BLOCKED")) continue;
+            blocked++;
+            assertEquals("" + match, 0, match.robot.feedsWhileEmpty);
+        }
+        assertTrue(blocked > 5);
+    }
+
     /** Blocked at every possible moment of the route. It must always find something sensible to do. */
     @Test
     public void blockedAnywhereItNeverGetsLost() {

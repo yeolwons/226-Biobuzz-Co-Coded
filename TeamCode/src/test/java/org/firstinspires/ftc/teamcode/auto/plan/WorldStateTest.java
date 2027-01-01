@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
@@ -11,6 +12,9 @@ import org.junit.Test;
 
 public class WorldStateTest {
     private final WorldState world = new WorldState(true, new PlannerSettings());
+
+    /** Shots at 1 s: by now a tip must have started. */
+    private static final double TIP_IS_OVERDUE = 1.05 + AutoConstants.TIP_STARTED_BY_SECONDS;
 
     private void shoot(int balls) {
         for (int i = 0; i < balls; i++) world.shotFired();
@@ -49,7 +53,7 @@ public class WorldStateTest {
         shoot(3);
         world.update(1.5, HiveState.FAR_UP);
         assertTrue("too soon to say", world.isWaitingForTip());
-        world.update(3, HiveState.FAR_UP);
+        world.update(TIP_IS_OVERDUE, HiveState.FAR_UP);
         assertEquals(1, world.getBallsToTip());
         assertEquals(0, world.getTips());
     }
@@ -60,7 +64,7 @@ public class WorldStateTest {
         shoot(3);
         world.update(2, HiveState.UNKNOWN);
         assertEquals("not yet", 0, world.getTips());
-        world.update(3, HiveState.UNKNOWN);
+        world.update(TIP_IS_OVERDUE, HiveState.UNKNOWN);
         assertEquals(1, world.getTips());
         assertTrue(world.isLastTipAssumed());
     }
@@ -127,12 +131,12 @@ public class WorldStateTest {
     @Test
     public void oneSlowTipIsNotCountedTwice() {
         shoot(4);
-        world.update(1.6, HiveState.UNKNOWN);
+        world.update(TIP_IS_OVERDUE, HiveState.UNKNOWN);
         assertEquals("guessed", 1, world.getTips());
-        world.update(1.7, HiveState.SWINGING); // the same tip, seen late
-        world.update(2.5, HiveState.UNKNOWN);
+        world.update(TIP_IS_OVERDUE + 0.1, HiveState.SWINGING); // the same tip, seen late
+        world.update(TIP_IS_OVERDUE + 0.9, HiveState.UNKNOWN);
         assertEquals(1, world.getTips());
-        world.update(3, HiveState.AUDIENCE_UP);
+        world.update(TIP_IS_OVERDUE + 1.4, HiveState.AUDIENCE_UP);
         assertEquals(1, world.getTips());
         assertEquals("the new CELL is empty", 8, world.getBallsToTip());
     }
@@ -156,6 +160,31 @@ public class WorldStateTest {
         world.update(3, HiveState.FAR_UP);
         assertEquals(0, world.getTips());
         assertEquals(2, world.getBallsToTip());
+    }
+
+    // ----- Found in the Phase 6 review: when do we call it a miss? -----
+
+    @Test
+    public void drivingOffWhileItStillHasntMovedIsAMiss() {
+        world.update(1, HiveState.FAR_UP);
+        shoot(4);
+        double lastSeen = 1.05 + AutoConstants.TIP_USUALLY_STARTED_BY_SECONDS;
+        world.update(lastSeen, HiveState.FAR_UP); // the last thing we see
+        world.update(lastSeen + 0.1, HiveState.UNKNOWN);
+        assertTrue("the tags may come back", world.isWaitingForTip());
+        world.update(10, HiveState.UNKNOWN);
+        assertEquals(0, world.getTips());
+        assertTrue(world.isFixingAMiss());
+    }
+
+    @Test
+    public void drivingOffTooSoonToKnowTrustsOurShots() {
+        world.update(1, HiveState.FAR_UP);
+        shoot(4);
+        world.update(1.5, HiveState.FAR_UP); // the balls are still in the air
+        world.update(TIP_IS_OVERDUE, HiveState.UNKNOWN);
+        assertEquals(1, world.getTips());
+        assertTrue(world.isLastTipAssumed());
     }
 
     @Test

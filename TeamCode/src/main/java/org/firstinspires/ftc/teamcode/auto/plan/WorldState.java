@@ -26,6 +26,7 @@ public class WorldState {
     private int pollenHeld = 4; // preloads
     private final Map<Source, Integer> remaining = new EnumMap<>(Source.class);
     private final Set<Source> triedAndFailed = EnumSet.noneOf(Source.class);
+    private boolean wasBlocked = false;
 
     private HiveState hiveState = HiveState.UNKNOWN;
     private HiveCell raisedCell;
@@ -41,6 +42,7 @@ public class WorldState {
     private double lastSwingSeconds = Double.NEGATIVE_INFINITY;
     private double swingStartedSeconds = Double.NaN;
     private boolean sawSwing = false;
+    private double lastSeenSteadySeconds = Double.NEGATIVE_INFINITY; // same CELL still up
 
     private final boolean partnerShoots;
     private boolean anyShots = false;
@@ -93,6 +95,15 @@ public class WorldState {
      */
     public void couldNotReach(Source source) {
         if (!triedAndFailed.add(source)) sourceIsEmpty(source);
+    }
+
+    /** Something stopped us, so we may not be on our normal paths any more. */
+    public void driveFailed() {
+        wasBlocked = true;
+    }
+
+    public boolean wasBlocked() {
+        return wasBlocked;
     }
 
     public boolean hasFailedBefore(Source source) {
@@ -194,10 +205,8 @@ public class WorldState {
 
         if (seenRaised == raisedCell) {
             lastTipAssumed = false; // if we had guessed a tip, we were right
-            if (isWaitingForTip() && sinceShot > AutoConstants.MISS_AFTER_SECONDS) {
-                cellLoad = AutoConstants.TIP_LOAD - 1; // it should have tipped, so at least one missed
-                fixingAMiss = true;
-            }
+            lastSeenSteadySeconds = elapsedSeconds;
+            if (isWaitingForTip() && sinceShot > AutoConstants.TIP_STARTED_BY_SECONDS) countMiss();
         } else if (lastTipAssumed) {
             // We guessed a tip that didn't happen. Take it back.
             tips--;
@@ -215,13 +224,26 @@ public class WorldState {
         // the tags are gone" means it tipped. But only if the CELL was nearly full: a glimpse of a
         // swing we already counted, or a shaky picture, must not count as another tip.
         boolean swungAway = sawSwing && isNearlyFull()
-                && elapsedSeconds - lastSwingSeconds > AutoConstants.TIP_AFTER_SWING_LOST_SECONDS;
-        boolean shotEnough = isWaitingForTip()
-                && elapsedSeconds - lastShotSeconds > AutoConstants.TIP_AFTER_LAST_SHOT_SECONDS;
-
-        if (swungAway || shotEnough) {
+                && elapsedSeconds - lastSwingSeconds > AutoConstants.LOST_SIGHT_SECONDS;
+        if (swungAway) {
             countTip(true);
+            return;
         }
+        if (!isWaitingForTip() || sawSwing) return;
+
+        // We drove off and lost sight of it. If it still hadn't moved when a tip usually starts, we missed.
+        boolean sawNoTip = lastSeenSteadySeconds - lastShotSeconds > AutoConstants.TIP_USUALLY_STARTED_BY_SECONDS;
+        if (sawNoTip) {
+            if (elapsedSeconds - lastSeenSteadySeconds > AutoConstants.LOST_SIGHT_SECONDS) countMiss();
+        } else if (elapsedSeconds - lastShotSeconds > AutoConstants.TIP_STARTED_BY_SECONDS) {
+            countTip(true); // no idea, so trust our shots
+        }
+    }
+
+    /** It should have tipped, so at least one ball missed. */
+    private void countMiss() {
+        cellLoad = AutoConstants.TIP_LOAD - 1;
+        fixingAMiss = true;
     }
 
     private void countTip(boolean assumed) {

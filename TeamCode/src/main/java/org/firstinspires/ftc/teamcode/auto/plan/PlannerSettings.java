@@ -23,7 +23,7 @@ public class PlannerSettings {
      * can't stop at 4 (G407), so we never go for more balls than we have room for.
      */
     public boolean countsBalls = false;
-    /** FAST only. See Route.shootingSpots(). */
+    /** FAST only. See Route.shootingSpots(). In our autos, AutoKind sets this. Change it there. */
     public boolean shootFromCorners = true;
     /** Go and shoot once we hold this many, even if it won't finish the tip. */
     public int shootWhenHolding = AutoConstants.PLAN_SHOOT_WHEN_HOLDING;

@@ -44,6 +44,8 @@ public class AutoConstants {
     // After this many failed drives in a row, stop collecting and park. Each one takes about 1 s, so this
     // carries on after something held us for a few seconds.
     public static final int MAX_FAILED_DRIVES = 6;
+    // No safe way to drive from here: wait this long before trying again.
+    public static final double RETRY_DRIVE_SECONDS = 1;
     // Run the intake only near the balls we want, so it doesn't pick up a 5th one on the way (G407).
     public static final double INTAKE_ON_WITHIN_INCHES = 24;
     public static final double INTAKE_OFF_AFTER_INCHES = 10;
@@ -161,6 +163,8 @@ public class AutoConstants {
     public static final int PLAN_SHOOT_WHEN_HOLDING = 3;
     // Don't make a trip for fewer balls than this, unless it finishes the tip.
     public static final int PLAN_MIN_PICKUP = 2;
+    // A partner who leaves us balls must be out of the corner by now. We don't plan to get there before it.
+    public static final double PLAN_PARTNER_OUT_BY_SECONDS = 9;
     // When a partner who shoots should be finished. Agree this with them before the match.
     public static final double PLAN_PARTNER_SHOTS_DONE_SECONDS = 8;
     // True: with enough balls for a tip, shoot them even if we then miss PARK. 20 points against 5.
@@ -169,16 +173,26 @@ public class AutoConstants {
     // Once we have this many tips, only go for another if there is time to finish it. Otherwise park.
     public static final int PLAN_SAFE_TIPS = 2;
     public static final double PARK_MARGIN_SECONDS = 1.0;
+    // After something blocked us we may have to take a longer way to PARK.
+    public static final double EXTRA_PARK_MARGIN_AFTER_BLOCK_SECONDS = 1.5;
     public static final double AT_PLACE_INCHES = 4.0;
     public static final double AT_PLACE_DEGREES = 15;
 
-    // TODO: these three depend on how long a real tip takes. Time it with HIVE Test.
-    // Camera sees the HIVE hasn't tipped this long after the last ball: at least one missed.
-    public static final double MISS_AFTER_SECONDS = 1.2;
-    // Camera can't see: assume it tipped this long after we've shot enough.
-    public static final double TIP_AFTER_LAST_SHOT_SECONDS = 1.5;
-    // Camera saw it swinging, then lost the tags for this long: it tipped.
-    public static final double TIP_AFTER_SWING_LOST_SECONDS = 0.5;
+    // TODO: time this with the Shooting Spot Test: from the last ball landing until the HIVE starts to swing.
+    // Use the slowest one you see, plus 0.2 s for the camera. Too short: we think a good tip missed, and drive
+    // past the HIVE while it tips. Too long: we notice a real miss later.
+    public static final double EST_SLOWEST_TIP_START_SECONDS = 1.2;
+    // After we start to feed the last ball, a tip must have started by now. If the camera still sees no swing,
+    // at least one ball missed. If it can't see the HIVE, we assume it tipped.
+    public static final double TIP_STARTED_BY_SECONDS = AutoConstants.EST_SECONDS_PER_BALL
+            + AutoConstants.EST_BALL_FLIGHT_SECONDS + EST_SLOWEST_TIP_START_SECONDS;
+    // The same for a usual tip, not the slowest. Only for when we drive off and lose sight of the HIVE: if it
+    // still hadn't moved by now, we count a miss.
+    public static final double EST_USUAL_TIP_START_SECONDS = 0.3;
+    public static final double TIP_USUALLY_STARTED_BY_SECONDS = AutoConstants.EST_SECONDS_PER_BALL
+            + AutoConstants.EST_BALL_FLIGHT_SECONDS + EST_USUAL_TIP_START_SECONDS;
+    // The camera can lose the tags for a moment. After this long, go by the last thing it saw.
+    public static final double LOST_SIGHT_SECONDS = 0.5;
 
     // A CELL this many balls short of full might still tip, because fields vary.
     public static final double TIP_EARLY_BALLS = 2;

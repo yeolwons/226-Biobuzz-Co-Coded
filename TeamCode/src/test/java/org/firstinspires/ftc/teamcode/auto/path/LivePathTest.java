@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.pedropathing.api.Paths;
 
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
@@ -60,6 +61,34 @@ public class LivePathTest {
         assertTrue("Collisions:" + problems, problems.length() == 0);
     }
 
+    /** Something pushed us off our path, toward the HIVE. */
+    @Test
+    public void findsAWayOutFromRightBesideTheHive() {
+        for (Field field : new Field[]{new Field(141.5), new Field(144)}) {
+            PathSet paths = PathSet.forRoute(Route.FAST, true, field);
+            for (double degrees = 0; degrees < 360; degrees += 30) {
+                for (double y = -36; y <= 36; y += 9) {
+                    Pose here = null; // as close to the HIVE as we fit
+                    for (double x = 25; x < 45 && here == null; x += 0.5) {
+                        Pose pose = new Pose(field.centerInches + x, field.centerInches + y, Math.toRadians(degrees));
+                        if (toHive(Paths.line(pose, new Pose(pose.x() + 1, pose.y(), pose.heading())).constant(pose), field) > 0.3) here = pose;
+                    }
+                    for (Place to : TO) {
+                        Path path = paths.buildLive(here, to, null, false);
+                        String what = y + ", " + degrees + " degrees, to " + to;
+                        assertTrue(what, path != null);
+                        assertTrue(what + ": " + toHive(path, field), toHive(path, field) > 0.2);
+                    }
+                }
+            }
+        }
+    }
+
+    private static double toHive(Path path, Field field) {
+        return CollisionChecker.check(path, true, field, new CollisionChecker.Contact(0, 0, true),
+                CollisionChecker.HiveRule.KEEP_OUT)[CollisionChecker.Obstacle.HIVE.ordinal()].inches;
+    }
+
     @Test
     public void redIsBlueTurned180Degrees() {
         PathSet blue = PathSet.forRoute(Route.FAST, true, Field.OURS);
@@ -83,6 +112,7 @@ public class LivePathTest {
 
     @Test
     public void saysSoWhenThereIsNoSafeWay() {
+        // Beside the HIVE, even with our side nearly against it, there is always a way.
         PathSet paths = PathSet.forRoute(Route.FAST, true, Field.OURS);
         Pose underTheHive = new Pose(Field.OURS.centerInches + 9, Field.OURS.centerInches, Math.toRadians(270));
         assertNull(paths.buildLive(underTheHive, Place.FAST_PARK, null, false));

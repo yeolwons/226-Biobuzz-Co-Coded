@@ -3,13 +3,16 @@ package org.firstinspires.ftc.teamcode.auto.run;
 import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
 
-/** Our three autos. They run the same code and only differ in these settings. */
+/**
+ * Our three autos. They run the same code and only differ in these settings.
+ * If shots from the two corners miss much more often than from the other spots, change true to false here.
+ */
 public enum AutoKind {
     /** The reliable fallback. Time to spare, so it shoots from the easier spots. */
     ONE_TIP(1, false),
-    /** The easier spots get 2 tips as often as the corners do, so there's no reason to take the hard shots. */
-    TWO_TIPS(2, false),
-    /** Goes for 3, and settles for 2 when a third no longer fits. Only the corners are quick enough. */
+    /** With today's slow pickups, only the corners leave time to fix a miss. */
+    TWO_TIPS(2, true),
+    /** Goes for 3, and settles for 2 when a third no longer fits. The corners are quickest. */
     ADAPTIVE(3, true);
 
     public final int mostTips;

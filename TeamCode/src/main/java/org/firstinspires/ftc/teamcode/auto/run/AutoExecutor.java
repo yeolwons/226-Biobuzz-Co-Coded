@@ -71,6 +71,8 @@ public class AutoExecutor {
     private Place armFlower; // the FLOWER the arm was lowered for. null once the arm is up and clear
     private double armMovedAt = Double.NEGATIVE_INFINITY;
     private Pose pickupPose; // where we last picked up. null once we've left
+    private Source pickupSource; // and what
+    private double waitToDriveUntil = 0;
 
     // Shooting
     private HiveCell target; // blue view
@@ -183,6 +185,7 @@ public class AutoExecutor {
             }
             return;
         }
+        if (now < waitToDriveUntil) return;
 
         if (failedDrives >= AutoConstants.MAX_FAILED_DRIVES || failedShots >= AutoConstants.MAX_FAILED_SHOTS) {
             begin(Decision.park(settings.route.park, failedShots >= AutoConstants.MAX_FAILED_SHOTS
@@ -256,6 +259,7 @@ public class AutoExecutor {
         }
         if (path == null) {
             goTo(driveStep);
+            waitToDriveUntil = now + AutoConstants.RETRY_DRIVE_SECONDS; // don't use up all our tries at once
             driveFailed("no safe way to " + next);
             return;
         }
@@ -309,6 +313,7 @@ public class AutoExecutor {
         switch (task.task) {
             case COLLECT:
                 pickupPose = robot.pose();
+                pickupSource = task.source;
                 boolean row = settings.route.to(task.source) != goingTo;
                 if (row) { // the balls are in a line, so drive along it
                     startDrive(settings.route.to(task.source), Step.DRIVE);
@@ -327,12 +332,14 @@ public class AutoExecutor {
 
     private void driveFailed(String why) {
         failedDrives++;
+        world.driveFailed();
         say(why);
         if (task.task == Decision.Task.COLLECT) {
             // If the intake was already running we may have some of the balls. Believe we have them all: then
             // we go and shoot instead of picking up more than 4 (G407).
             double toGo = robot.pose().distance(paths.pose(settings.route.from(task.source)));
-            if (toGo < AutoConstants.INTAKE_ON_WITHIN_INCHES || pickupPose != null) {
+            boolean startedPickingUp = pickupPose != null && pickupSource == task.source;
+            if (toGo < AutoConstants.INTAKE_ON_WITHIN_INCHES || startedPickingUp) {
                 world.collected(task.source, task.ballsToPickUp);
                 world.sourceIsEmpty(task.source);
             } else {

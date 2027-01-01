@@ -25,6 +25,8 @@ public abstract class PathSet {
     private static final double ALREADY_THERE_INCHES = 0.5;
     /** On our side there's an open lane between the HIVE and the blue wall, this far from the center. */
     private static final double LANE_INCHES = 45;
+    // Middle of the HIVE to the outside of its bar on the floor (manual: 49.46 in wide)
+    private static final double HIVE_HALF_WIDTH_INCHES = 24.73;
     /** A live path turns in the lane, over at least this many inches. */
     private static final double TURNING_INCHES = 20;
     private static final double KEEP_HEADING_INCHES = 8;
@@ -106,7 +108,8 @@ public abstract class PathSet {
      *
      * @param flower the FLOWER we may still be in, so we back straight out of it first. null if none
      * @param stopAtDoorway stop FAST_STRAIGHT_IN_INCHES before the end, to lower the arm there
-     * @return null if we're already there, or if we're under the HIVE and there's no safe way
+     * @return null if we're already there, or if we're under the HIVE and there's no safe way. Beside the
+     *         HIVE is fine: the first part goes straight away from it.
      */
     public Path buildLive(Pose current, Place to, Place flower, boolean stopAtDoorway) {
         Pose end = pose(to);
@@ -115,7 +118,8 @@ public abstract class PathSet {
 
         Pose from = blueView(current);
         double lane = field.centerInches + LANE_INCHES;
-        boolean underHive = Math.abs(from.y() - field.centerInches) < 32 && from.x() < field.centerInches + 31;
+        boolean underHive = Math.abs(from.y() - field.centerInches) < 32
+                && from.x() < field.centerInches + HIVE_HALF_WIDTH_INCHES;
         if (underHive) return null;
 
         List<Pose> points = new ArrayList<>();
