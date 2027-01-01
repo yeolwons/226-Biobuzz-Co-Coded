@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.auto.path.PathSet;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
 import org.firstinspires.ftc.teamcode.auto.run.AutoExecutor;
+import org.firstinspires.ftc.teamcode.auto.run.AutoKind;
 import org.firstinspires.ftc.teamcode.auto.run.AutoMenu;
 import org.firstinspires.ftc.teamcode.auto.run.MatchLog;
 import org.firstinspires.ftc.teamcode.auto.run.RobotHardware;
@@ -19,12 +20,12 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Every auto that uses the planner works like this one. OneTipAuto only says how many tips it may go for.
+ * All three of our planned autos work like this. They only differ in their AutoKind.
  *
  * Before Init: robot at its start, turret pointing straight ahead, arm up, 4 balls loaded.
  */
 public abstract class PlannedAuto extends OpMode {
-    private final AutoMenu menu = new AutoMenu(mostTips());
+    private final AutoMenu menu = new AutoMenu(kind().mostTips);
     private RobotHardware robot;
     private PathSet paths;
     private AutoExecutor executor;
@@ -33,12 +34,8 @@ public abstract class PlannedAuto extends OpMode {
     private double nextBatteryCheck = 0;
     private boolean positionChecked = false;
 
-    /** The most tips this auto may go for. */
-    protected abstract int mostTips();
-
-    /** Change the planner's settings here, if this auto needs something special. */
-    protected void adjust(PlannerSettings settings) {
-    }
+    /** Which of our autos this is. */
+    protected abstract AutoKind kind();
 
     @Override
     public void init() {
@@ -90,11 +87,11 @@ public abstract class PlannedAuto extends OpMode {
     public void start() {
         resetRuntime(); // first, so our 30 s start when AUTO does
         PlannerSettings settings = menu.getSettings();
-        adjust(settings);
+        kind().adjust(settings);
         TravelTimes times = new TravelTimes();
         paths.giveTimesTo(times);
 
-        log = new MatchLog(getClass().getSimpleName() + ", " + menu.getSummary());
+        log = new MatchLog(kind() + ", " + menu.getSummary());
         executor = new AutoExecutor(robot, paths, Field.OURS, menu.isBlueAlliance(), settings, times, message -> {
             telemetry.log().add(message);
             log.event(message);

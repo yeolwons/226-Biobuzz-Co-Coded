@@ -41,8 +41,9 @@ public class AutoConstants {
     // may never finish.
     public static final double ARRIVED_INCHES = 1.5;
     public static final double ARRIVED_SECONDS = 0.2;
-    // After this many failed drives, stop collecting and park.
-    public static final int MAX_FAILED_DRIVES = 3;
+    // After this many failed drives in a row, stop collecting and park. Each one takes about 1 s, so this
+    // carries on after something held us for a few seconds.
+    public static final int MAX_FAILED_DRIVES = 6;
     // Run the intake only near the balls we want, so it doesn't pick up a 5th one on the way (G407).
     public static final double INTAKE_ON_WITHIN_INCHES = 24;
     public static final double INTAKE_OFF_AFTER_INCHES = 10;
@@ -162,6 +163,9 @@ public class AutoConstants {
     public static final int PLAN_MIN_PICKUP = 2;
     // When a partner who shoots should be finished. Agree this with them before the match.
     public static final double PLAN_PARTNER_SHOTS_DONE_SECONDS = 8;
+    // True: with enough balls for a tip, shoot them even if we then miss PARK. 20 points against 5.
+    // OUR DECISION: still open. False always leaves in time to park.
+    public static final boolean TIP_BEATS_PARK = false;
     // Once we have this many tips, only go for another if there is time to finish it. Otherwise park.
     public static final int PLAN_SAFE_TIPS = 2;
     public static final double PARK_MARGIN_SECONDS = 1.0;

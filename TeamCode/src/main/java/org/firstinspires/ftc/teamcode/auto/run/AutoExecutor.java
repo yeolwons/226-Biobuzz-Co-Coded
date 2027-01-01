@@ -334,8 +334,10 @@ public class AutoExecutor {
             double toGo = robot.pose().distance(paths.pose(settings.route.from(task.source)));
             if (toGo < AutoConstants.INTAKE_ON_WITHIN_INCHES || pickupPose != null) {
                 world.collected(task.source, task.ballsToPickUp);
+                world.sourceIsEmpty(task.source);
+            } else {
+                world.couldNotReach(task.source);
             }
-            world.sourceIsEmpty(task.source); // don't try the same thing again
         }
         if (task.task == Decision.Task.PARK) {
             task = null; // so decide() can try to park again, from here

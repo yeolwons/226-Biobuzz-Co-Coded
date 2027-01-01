@@ -2,7 +2,7 @@
 
 Do these in order. **If a step says stop, don't go on. Tell us what you saw.** Keep one person on the Stop button whenever the robot moves.
 
-Steps 1 to 5 use OpModes in the TeleOp list, group "Test". Step 6 is the first real auto. Step 7 needs Phase 6.
+Steps 1 to 5 use OpModes in the TeleOp list, group "Test". Steps 6 and 7 are the match autos.
 
 ## 1. Field size and start pose (10 minutes, robot off)
 
@@ -109,18 +109,20 @@ OpMode: **One Tip Auto**, in the autonomous list. See [phase-5-one-tip-auto.md](
 
 **Ready for a match:** 5 runs in a row with a tip and PARK.
 
-## 7. The full route (30 minutes)
+## 7. Two Tip Auto, then Adaptive Auto (60 minutes)
 
-This needs the 2 and 3 tip autos from Phase 6.
+Do all of this with **Two Tip Auto** first. Then repeat it with **Adaptive Auto (3 tips)**.
 
-- [ ] Run it without balls at 60%, then 100%.
+- [ ] Run it without balls at the corner, to watch the driving. Someone keeps a hand on Stop.
 - [ ] Run it with balls, the partner's 4 already in the corner.
 - [ ] Run it with the partner robot dropping them. When is the partner out of the corner? It must be by 11 s.
-- [ ] Run it with the corner **empty**. It must skip on without waiting.
-- [ ] Run it with the Limelight unplugged. It must still park.
-- [ ] Run it as the other alliance.
-- [ ] Write down tips, park time and the log, 5 runs each.
+- [ ] Run it with the corner **empty**, once with the partner set to "leaves us" and once to "nothing we can use".
+- [ ] Load only 2 balls. It must notice the first tip failed, and fix it.
+- [ ] Hold the robot for 5 seconds on its way. It must carry on, and park.
+- [ ] Unplug the Limelight and run it. It must still park.
+- [ ] Repeat the first run as the other alliance.
+- [ ] Write down tips and park time, and keep the logs of 5 runs each.
 
-**Stop if** it doesn't park, moves after 30 s, shoots while the HIVE is moving, or crosses the center line.
+**Stop if** it doesn't park, moves after 30 s, shoots while the HIVE is moving, holds 5 balls, or crosses the center line.
 
-**Ready for a match:** 5 runs in a row with 2 or more tips and PARK. If you can't get that, use One Tip Auto.
+**Ready for a match:** 5 runs in a row with 2 or more tips and PARK. Until then, use One Tip Auto.

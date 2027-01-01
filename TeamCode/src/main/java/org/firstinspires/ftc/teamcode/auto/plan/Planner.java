@@ -153,10 +153,17 @@ public class Planner {
      * that CELL quickest. Null if nothing fits.
      */
     private Source nextSource(WorldState world, int held, int needed) {
+        Source fresh = nextSource(world, held, needed, false);
+        return fresh != null ? fresh : nextSource(world, held, needed, true);
+    }
+
+    /** @param failedBefore look only at sources we couldn't reach before, or only at the others */
+    private Source nextSource(WorldState world, int held, int needed, boolean failedBefore) {
         Source best = null;
         double bestSeconds = Double.POSITIVE_INFINITY;
 
         for (Source source : settings.order()) {
+            if (world.hasFailedBefore(source) != failedBefore) continue;
             int balls = ballsAt(world, source);
             boolean worthIt = balls >= AutoConstants.PLAN_MIN_PICKUP || (balls > 0 && held + balls >= needed);
             if (!worthIt || !collectFits(world, source)) continue;

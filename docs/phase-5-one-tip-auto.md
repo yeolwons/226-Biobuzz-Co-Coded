@@ -59,10 +59,6 @@ It is kept in memory during the auto and written when it ends, so it doesn't slo
 - **The camera has to earn our trust.** We know how the HIVE is set when the match starts, so the camera must show that first. If it says something impossible, like a tip before anyone has shot, we ignore it.
 - **Shooting from a FLOWER spot:** if the robot has to drive back there only to shoot, it now stops just in front of the FLOWER instead of driving into it.
 
-## For Phase 6
-
-`PlannedAuto.java` does all the work. The 2 and 3 tip autos only have to allow more tips.
-
 ## Fixed after the review
 
 The read-only reviewer found these, and each one now has a test:

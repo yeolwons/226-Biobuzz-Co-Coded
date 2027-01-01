@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.auto;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
+import org.firstinspires.ftc.teamcode.auto.run.AutoKind;
 
 /**
  * Our reliable fallback: tip the HIVE once, then LEAVE and PARK.
@@ -13,12 +13,7 @@ import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
 @Autonomous(name = "One Tip Auto", group = "!Auto")
 public class OneTipAuto extends PlannedAuto {
     @Override
-    protected int mostTips() {
-        return 1;
-    }
-
-    @Override
-    protected void adjust(PlannerSettings settings) {
-        settings.shootFromCorners = false; // there's plenty of time, so use the easier spots
+    protected AutoKind kind() {
+        return AutoKind.ONE_TIP;
     }
 }

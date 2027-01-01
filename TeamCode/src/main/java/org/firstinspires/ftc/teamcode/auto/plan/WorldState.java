@@ -6,7 +6,9 @@ import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Everything we believe about the match right now. The planner only reads this.
@@ -23,6 +25,7 @@ public class WorldState {
     private double y;
     private int pollenHeld = 4; // preloads
     private final Map<Source, Integer> remaining = new EnumMap<>(Source.class);
+    private final Set<Source> triedAndFailed = EnumSet.noneOf(Source.class);
 
     private HiveState hiveState = HiveState.UNKNOWN;
     private HiveCell raisedCell;
@@ -82,6 +85,18 @@ public class WorldState {
     /** We tried this source and it is no longer worth visiting. */
     public void sourceIsEmpty(Source source) {
         remaining.put(source, 0);
+    }
+
+    /**
+     * We couldn't get there. Something may have been in the way for a moment, so try the other sources
+     * first and this one again later. After a second failure, forget it.
+     */
+    public void couldNotReach(Source source) {
+        if (!triedAndFailed.add(source)) sourceIsEmpty(source);
+    }
+
+    public boolean hasFailedBefore(Source source) {
+        return triedAndFailed.contains(source);
     }
 
     /** One ball has left the robot. We hope it went in; the HIVE tells us later if it didn't. */

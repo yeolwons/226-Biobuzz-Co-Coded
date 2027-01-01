@@ -28,60 +28,6 @@ import java.util.Random;
 public class AutoExecutorTest {
     private static final double LOOP_SECONDS = PretendRobot.STEP_SECONDS;
 
-    /** One auto. Change its robot, settings or times before calling run(). */
-    private static class Match {
-        final boolean blue;
-        final PathSet paths;
-        final PlannerSettings settings = new PlannerSettings();
-        final TravelTimes times = new TravelTimes();
-        final PretendRobot robot;
-        final List<String> log = new ArrayList<>();
-        AutoExecutor executor;
-
-        Match(boolean blue, Route route, long seed) {
-            this.blue = blue;
-            settings.route = route;
-            paths = PathSet.forRoute(route, blue, Field.OURS);
-            paths.giveTimesTo(times);
-            robot = new PretendRobot(blue, route, paths, seed);
-        }
-
-        Match oneSecondWaits() {
-            times.flowerPickupSeconds = robot.pickupSeconds = 1;
-            times.secondsPerBall = robot.secondsPerBall = 0.25;
-            return this;
-        }
-
-        Match run() {
-            executor = new AutoExecutor(robot, paths, Field.OURS, blue, settings, times, log::add);
-            while (robot.now < AutoConstants.AUTO_SECONDS + 3) {
-                robot.step();
-                executor.update(robot.now);
-                if (robot.now >= AutoConstants.AUTO_SECONDS) {
-                    assertFalse("still running after AUTO (G403)\n" + this, robot.anythingOn());
-                }
-            }
-            assertEquals("" + this, AutoExecutor.Step.FINISHED, executor.getStep());
-            assertTrue("" + this, robot.problems.isEmpty());
-            assertEquals("shot while we could see it moving\n" + this, 0, robot.shotsWhileSeenSwinging);
-            return this;
-        }
-
-        boolean parked() {
-            Pose park = paths.pose(settings.route.park);
-            return robot.pose().distance(park) < AutoConstants.AT_PLACE_INCHES;
-        }
-
-        boolean logHas(String text) {
-            return log.toString().contains(text);
-        }
-
-        @Override
-        public String toString() {
-            return "tips " + robot.tips + ", problems " + robot.problems + "\n" + String.join("\n", log);
-        }
-    }
-
     private static Match fast() {
         return new Match(true, Route.FAST, 1);
     }
@@ -254,9 +200,7 @@ public class AutoExecutorTest {
 
     private static Match oneTip(boolean blue, Route route, long seed) {
         Match match = new Match(blue, route, seed);
-        match.settings.targetTips = 1;
-        match.settings.shootFromCorners = false;
-        return match;
+        return match.kind(AutoKind.ONE_TIP);
     }
 
     @Test

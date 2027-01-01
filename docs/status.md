@@ -1,5 +1,7 @@
 # Status after Phase 3
 
+> **Start with the [README](README.md).** This page is from before Phase 3.5.
+>
 > **Newer:** Phase 3.5 is in [phase-3.5-fast-route.md](phase-3.5-fast-route.md), Phase 4 is in [phase-4-executor.md](phase-4-executor.md), and Phase 5 is in [phase-5-one-tip-auto.md](phase-5-one-tip-auto.md).
 
 Written before any Phase 3.5 change. **Nothing on this branch has run on the robot.**

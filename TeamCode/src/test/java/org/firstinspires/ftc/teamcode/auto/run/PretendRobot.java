@@ -18,9 +18,11 @@ import org.firstinspires.ftc.teamcode.auto.plan.Source;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * A pretend robot, HIVE and field for AutoExecutor. The executor can only ask it what it could ask
@@ -39,6 +41,7 @@ class PretendRobot implements AutoRobot {
     double cameraDiesAt = Double.POSITIVE_INFINITY;
     double tagHeightErrorInches = 0; // a bent mount or wrong calibration
     double accuracy = 1;
+    double cornerAccuracy = Double.NaN; // if shots from the two corners are harder
     double slower = 1; // 1.2 = every drive takes 20% longer
     double shareOfTopSpeed = AutoConstants.EST_SHARE_OF_TOP_SPEED;
     double braking = 140; // Pedro brakes late and hard. Worked out from our tuned numbers.
@@ -53,6 +56,10 @@ class PretendRobot implements AutoRobot {
     double blockedFrom = Double.POSITIVE_INFINITY; // something holds the robot still
     double blockedUntil = Double.POSITIVE_INFINITY;
     final Map<Source, Integer> balls = new EnumMap<>(Source.class);
+    private Map<Source, Integer> ballsAtStart;
+    final Set<Integer> missedShots = new HashSet<>(); // 1 = our first shot
+    int partnerShots = 0;
+    double partnerShootsFrom = 6;
 
     // ----- What really happened -----
     int tips = 0;
@@ -112,7 +119,9 @@ class PretendRobot implements AutoRobot {
 
     /** Everything that happens in one loop of real time. */
     void step() {
+        if (ballsAtStart == null) ballsAtStart = new EnumMap<>(balls);
         now += STEP_SECONDS;
+        partnerShoots();
         moveRobot();
         moveMechanisms();
         pickUp();
@@ -167,19 +176,24 @@ class PretendRobot implements AutoRobot {
                     problem("the arm isn't all the way down, " + Math.round(inches) + " in from " + source);
                 }
             }
-            if (inches > 1 || intake <= 0 || balls.get(source) == 0) continue;
+            // A row of balls goes in while we drive into it. At a FLOWER we have to stand still.
+            if (inches > (source.isFlower() ? 1 : 4) || intake <= 0 || balls.get(source) == 0) continue;
 
+            // The balls come in one at a time, so leaving early means missing some.
             pickupTime += STEP_SECONDS;
             double needed = source.isFlower() ? pickupSeconds
                     : route.from(source) == route.to(source) ? AutoConstants.EST_ROW_PICKUP_SECONDS
                     : 0; // it collects while driving along the row
-            if (pickupTime < needed - 0.05) continue;
-            held += balls.get(source); // nothing stops the intake at 4
-            balls.put(source, 0);
+            int here = ballsAtStart.get(source);
+            int shouldHave = needed == 0 ? here : (int) Math.min(here, (pickupTime + 0.05) / needed * here);
+            int more = shouldHave - (here - balls.get(source));
+            if (more <= 0) continue;
+            held += more; // nothing stops the intake at 4
+            balls.put(source, balls.get(source) - more);
             mostHeld = Math.max(mostHeld, held);
             if (held > AutoConstants.MAX_BALLS_HELD) problem("holding " + held + " (G407)");
         }
-        if (speed > 4.5) pickupTime = 0;
+        if (speed > 4.5 && !atRow()) pickupTime = 0;
         double degreesTurned = Math.toDegrees(Math.IEEEremainder(pose.heading() - lastHeading, 2 * Math.PI));
         double leftToTurn = path == null ? 0
                 : Math.toDegrees(Math.IEEEremainder(path.endPose().heading() - pose.heading(), 2 * Math.PI));
@@ -209,8 +223,26 @@ class PretendRobot implements AutoRobot {
         boolean aimed = Math.abs(turret - rightAngle) < AutoConstants.LOOSE_TURRET_TOLERANCE_DEGREES
                 && shooterErrorRPM() < AutoConstants.LOOSE_TOLERANCE_RPM;
         if (aimedAt != raised) shotsAtLoweredCell++;
-        if (aimed && random.nextDouble() < accuracy) {
+        if (aimed && !missedShots.contains(shots) && random.nextDouble() < accuracyHere()) {
             inAir.add(new double[]{now + AutoConstants.EST_BALL_FLIGHT_SECONDS, aimedAt == HiveCell.FAR ? 1 : 0});
+        }
+    }
+
+    private double accuracyHere() {
+        boolean corner = pose.distance(paths.pose(Place.FAST_CORNER)) < 3 || pose.distance(paths.pose(Place.FAST_GARDEN)) < 3;
+        return corner && !Double.isNaN(cornerAccuracy) ? cornerAccuracy : accuracy;
+    }
+
+    private boolean atRow() {
+        return pose.distance(paths.pose(route.to(Source.PARTNER))) < 4 || pose.distance(paths.pose(route.to(Source.GARDEN))) < 4;
+    }
+
+    private void partnerShoots() {
+        if (partnerShots == 0 || now < partnerShootsFrom) return;
+        partnerShots--;
+        partnerShootsFrom += 0.5;
+        if (random.nextDouble() < accuracy) {
+            inAir.add(new double[]{now + AutoConstants.EST_BALL_FLIGHT_SECONDS, raised == HiveCell.FAR ? 1 : 0});
         }
     }
 
@@ -247,7 +279,7 @@ class PretendRobot implements AutoRobot {
             nextFrameAt = now + SECONDS_PER_FRAME;
             frame++;
         }
-        if (cameraWorks && now < cameraDiesAt) {
+        if (newFrame && cameraWorks && now < cameraDiesAt) {
             double done = swinging() ? (now - swingStart) / swingSeconds : 0;
             double lean = 7.5 * (1 - 2 * done) * (raised == HiveCell.FAR ? 1 : -1); // + = far CELL up
             HiveCell higher = lean > 0 ? HiveCell.FAR : HiveCell.AUDIENCE;
