@@ -18,6 +18,7 @@ public class AutoMenu {
 
     private final int mostTips;
     private Line line = Line.ALLIANCE;
+    private boolean alliancePicked = false; // nobody is BLUE by accident
     private boolean blueAlliance = true;
     private Route route = Route.FAST;
     private PartnerMode partnerMode = PartnerMode.DROPS;
@@ -47,8 +48,9 @@ public class AutoMenu {
 
     private void change(int by) {
         switch (line) {
-            case ALLIANCE:
-                blueAlliance = !blueAlliance;
+            case ALLIANCE: // always the same button for the same color
+                blueAlliance = by < 0;
+                alliancePicked = true;
                 break;
             case START:
                 route = next(Route.values(), route, by);
@@ -66,6 +68,23 @@ public class AutoMenu {
         return all[(now.ordinal() + by + all.length) % all.length];
     }
 
+    public boolean isAlliancePicked() {
+        return alliancePicked;
+    }
+
+    /** A large warning for the top of the screen. Empty once the alliance is picked. */
+    public List<String> getWarning() {
+        List<String> lines = new ArrayList<>();
+        if (alliancePicked) return lines;
+        lines.add("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+        lines.add("!!!   NO ALLIANCE PICKED   !!!");
+        lines.add("!!!   THE ROBOT WILL NOT MOVE   !!!");
+        lines.add("!!!   dpad LEFT = BLUE, RIGHT = RED   !!!");
+        lines.add("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+        return lines;
+    }
+
+    /** Only means something once isAlliancePicked(). */
     public boolean isBlueAlliance() {
         return blueAlliance;
     }
@@ -85,7 +104,7 @@ public class AutoMenu {
     /** One line per choice, with an arrow at the one you're changing. */
     public List<String> getLines() {
         List<String> lines = new ArrayList<>();
-        lines.add(show(Line.ALLIANCE, "Alliance", blueAlliance ? "BLUE" : "RED"));
+        lines.add(show(Line.ALLIANCE, "Alliance", allianceText()));
         lines.add(show(Line.START, "Start", startText()));
         lines.add(show(Line.PARTNER, "Partner", partnerText()));
         lines.add(show(Line.TIPS, "Tips to go for", "" + targetTips));
@@ -96,7 +115,12 @@ public class AutoMenu {
         return (which == line ? "> " : "   ") + name + ": " + value;
     }
 
+    private String allianceText() {
+        return !alliancePicked ? "???" : blueAlliance ? "BLUE" : "RED";
+    }
+
     private String startText() {
+        if (!alliancePicked) return route + ", pick the alliance first";
         String wall = blueAlliance ? "far wall" : "audience wall";
         return route == Route.FAST ? "FAST, back on the " + wall : "BACKUP, side on the " + wall;
     }
@@ -114,6 +138,7 @@ public class AutoMenu {
 
     /** Does the camera see what it should before a match? For the Driver Station, during init. */
     public String getCameraCheck(HiveState seen) {
+        if (!alliancePicked) return "pick the alliance first";
         boolean farUp = HiveCell.raisedAtMatchStart(blueAlliance) == HiveCell.FAR;
         HiveState expected = farUp ? HiveState.FAR_UP : HiveState.AUDIENCE_UP;
 
@@ -126,6 +151,6 @@ public class AutoMenu {
 
     /** All choices in one line, for the log. */
     public String getSummary() {
-        return (blueAlliance ? "BLUE" : "RED") + ", " + route + " route, partner " + partnerMode + ", " + targetTips + " tips";
+        return allianceText() + ", " + route + " route, partner " + partnerMode + ", " + targetTips + " tips";
     }
 }

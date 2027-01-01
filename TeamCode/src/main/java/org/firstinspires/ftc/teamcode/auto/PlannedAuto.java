@@ -50,6 +50,7 @@ public abstract class PlannedAuto extends OpMode {
         readMenuButtons();
         robot.updateCameraOnly(getRuntime());
 
+        for (String line : menu.getWarning()) telemetry.addLine(line);
         telemetry.addLine("dpad: up/down to pick, left/right to change");
         for (String line : menu.getLines()) telemetry.addLine(line);
         telemetry.addLine();
@@ -86,6 +87,7 @@ public abstract class PlannedAuto extends OpMode {
     @Override
     public void start() {
         resetRuntime(); // first, so our 30 s start when AUTO does
+        if (!menu.isAlliancePicked()) return; // loop() says why
         PlannerSettings settings = menu.getSettings();
         kind().adjust(settings);
         TravelTimes times = new TravelTimes();
@@ -101,6 +103,14 @@ public abstract class PlannedAuto extends OpMode {
 
     @Override
     public void loop() {
+        if (executor == null) {
+            // Nobody picked an alliance, so probably nobody checked the start position either. From a wrong
+            // start the robot drives into a wall, so standing still is safest.
+            for (String line : menu.getWarning()) telemetry.addLine(line);
+            telemetry.addLine("Before TeleOp aims right, reset its position: dpad up in our corner.");
+            telemetry.update();
+            return;
+        }
         try {
             runAuto();
         } catch (RuntimeException crash) {

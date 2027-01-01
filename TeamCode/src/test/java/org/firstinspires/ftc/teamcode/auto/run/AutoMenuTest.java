@@ -13,6 +13,7 @@ public class AutoMenuTest {
     @Test
     public void changesEveryChoice() {
         AutoMenu menu = new AutoMenu(3);
+        menu.left();
         assertTrue(menu.isBlueAlliance());
         menu.right();
         assertFalse(menu.isBlueAlliance());
@@ -43,6 +44,7 @@ public class AutoMenuTest {
     @Test
     public void saysWhichWallToTouch() {
         AutoMenu menu = new AutoMenu(1);
+        menu.left(); // blue
         assertTrue(menu.getLines().get(1).contains("far wall"));
         menu.right(); // red
         assertTrue(menu.getLines().get(1).contains("audience wall"));
@@ -51,10 +53,32 @@ public class AutoMenuTest {
     @Test
     public void warnsWhenTheCameraSeesTheWrongThing() {
         AutoMenu menu = new AutoMenu(1);
+        menu.left(); // blue
         assertTrue(menu.getCameraCheck(HiveState.FAR_UP).startsWith("OK"));
         assertTrue(menu.getCameraCheck(HiveState.AUDIENCE_UP).contains("WRONG"));
         assertTrue(menu.getCameraCheck(HiveState.SWINGING).contains("WRONG"));
         menu.right(); // red starts the other way
         assertTrue(menu.getCameraCheck(HiveState.AUDIENCE_UP).startsWith("OK"));
+    }
+
+    /** Nobody is BLUE by accident. */
+    @Test
+    public void warnsUntilSomeonePicksAnAlliance() {
+        AutoMenu menu = new AutoMenu(3);
+        menu.down(); // changing something else doesn't count
+        menu.right();
+        menu.up();
+        assertFalse(menu.isAlliancePicked());
+        assertTrue(menu.getWarning().toString().contains("WILL NOT MOVE"));
+        assertTrue(menu.getLines().get(0).contains("???"));
+        assertFalse(menu.getCameraCheck(HiveState.FAR_UP).contains("OK"));
+
+        menu.right();
+        menu.right(); // pressing it twice doesn't change it back
+        assertTrue(menu.isAlliancePicked());
+        assertFalse(menu.isBlueAlliance());
+        assertTrue(menu.getWarning().isEmpty());
+        menu.left();
+        assertTrue(menu.isBlueAlliance());
     }
 }
