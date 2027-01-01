@@ -9,6 +9,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.auto.ShotTable;
 import org.firstinspires.ftc.teamcode.auto.hive.HiveCell;
+import org.firstinspires.ftc.teamcode.auto.hive.HiveState;
 import org.firstinspires.ftc.teamcode.auto.hive.KnownRaisedCell;
 import org.firstinspires.ftc.teamcode.auto.run.HiveWatcher;
 import org.firstinspires.ftc.teamcode.robot.subsystems.RGBIndicator.RGBIndicator;
@@ -92,7 +93,7 @@ public class Robot {
             hive.update(clock.seconds());
             raisedCell = knownRaisedCell.update(hive.getState(), hive.isConnected());
         } else {
-            raisedCell = null;
+            raisedCell = knownRaisedCell.update(HiveState.UNKNOWN, false); // null, and forget what we saw
         }
     }
 
