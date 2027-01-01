@@ -15,6 +15,12 @@ public class PathTimer {
 
     /** Time at each of the 201 points along the path, in seconds from the start. */
     public static double[] secondsAlong(Path path) {
+        return secondsAlong(path, AutoConstants.EST_SHARE_OF_TOP_SPEED,
+                AutoConstants.EST_DRIVE_INCHES_PER_SECOND_SQUARED);
+    }
+
+    /** With a different top speed, and braking harder or softer than it speeds up. */
+    public static double[] secondsAlong(Path path, double shareOfTopSpeed, double braking) {
         Pose[] points = new Pose[STEPS + 1];
         for (int i = 0; i <= STEPS; i++) {
             points[i] = path.get((double) i / STEPS);
@@ -24,7 +30,7 @@ public class PathTimer {
         double[] speed = new double[STEPS + 1]; // fastest allowed at each point
         for (int i = 0; i < STEPS; i++) {
             inches[i] = points[i].distance(points[i + 1]);
-            speed[i + 1] = i + 1 < STEPS ? speedLimit(points[i], points[i + 1], inches[i]) : 0;
+            speed[i + 1] = i + 1 < STEPS ? speedLimit(points[i], points[i + 1], inches[i], shareOfTopSpeed) : 0;
             if (i > 0) {
                 speed[i] = Math.min(speed[i], curveLimit(points[i - 1], points[i], points[i + 1], inches[i]));
             }
@@ -37,7 +43,7 @@ public class PathTimer {
             speed[i] = Math.min(speed[i], Math.sqrt(speed[i - 1] * speed[i - 1] + 2 * acceleration * inches[i - 1]));
         }
         for (int i = STEPS - 1; i >= 0; i--) {
-            speed[i] = Math.min(speed[i], Math.sqrt(speed[i + 1] * speed[i + 1] + 2 * acceleration * inches[i]));
+            speed[i] = Math.min(speed[i], Math.sqrt(speed[i + 1] * speed[i + 1] + 2 * braking * inches[i]));
         }
 
         double[] seconds = new double[STEPS + 1];
@@ -61,9 +67,9 @@ public class PathTimer {
         return Math.sqrt(AutoConstants.EST_DRIVE_INCHES_PER_SECOND_SQUARED * inches / bend);
     }
 
-    private static double speedLimit(Pose from, Pose to, double inches) {
+    private static double speedLimit(Pose from, Pose to, double inches, double shareOfTopSpeed) {
         double direction = Math.atan2(to.y() - from.y(), to.x() - from.x()) - from.heading();
-        double topSpeed = AutoConstants.EST_SHARE_OF_TOP_SPEED / Math.hypot(
+        double topSpeed = shareOfTopSpeed / Math.hypot(
                 Math.cos(direction) / AutoConstants.TOP_SPEED_FORWARD_INCHES_PER_SECOND,
                 Math.sin(direction) / AutoConstants.TOP_SPEED_SIDEWAYS_INCHES_PER_SECOND);
 

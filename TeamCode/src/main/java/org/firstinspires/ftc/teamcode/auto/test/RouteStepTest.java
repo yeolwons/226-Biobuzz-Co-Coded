@@ -16,8 +16,8 @@ import org.firstinspires.ftc.teamcode.auto.run.AutoExecutor;
 import org.firstinspires.ftc.teamcode.auto.run.RobotHardware;
 
 /**
- * Runs ONE step of the fast route, with its pickup, at the speed you choose. It never shoots, and the
- * shooter stays off. Press B at any time to stop.
+ * Runs ONE step of the fast route, with its pickup, at the speed you choose. The shooter and turret stay
+ * off. Press B at any time to stop.
  *
  * THE ROBOT DRIVES BY ITSELF. Start at 30%, and keep someone on the Stop button.
  */
@@ -70,6 +70,12 @@ public class RouteStepTest extends OpMode {
         paths = PathSet.forRoute(Route.FAST, blueAlliance, Field.OURS);
     }
 
+    /** Paths 2 and 4 back out of a FLOWER, so they start with the arm down in it. */
+    private boolean startsInFlower() {
+        Place from = STEPS[chosenStep].from;
+        return from == Place.FAST_FLOWER_AUDIENCE || from == Place.FAST_FLOWER_SIDE;
+    }
+
     @Override
     public void init_loop() {
         if (gamepad1.xWasPressed()) chooseAlliance(true);
@@ -85,6 +91,10 @@ public class RouteStepTest extends OpMode {
         telemetry.addData("Speed", "%.0f%%   (dpad up/down)", SPEEDS[chosenSpeed] * 100);
         telemetry.addData("Put the robot at", "x %.1f, y %.1f, heading %.0f",
                 start.x(), start.y(), Math.toDegrees(start.heading()) % 360);
+        if (startsInFlower()) {
+            telemetry.addLine("ARM: must already be DOWN in the FLOWER. Run the path before this one first,");
+            telemetry.addLine("and don't move the robot. If the arm is up, it will swing down when you press Start.");
+        }
         telemetry.addLine("Turret straight ahead. THE ROBOT MOVES WHEN YOU PRESS START.");
         telemetry.update();
     }
@@ -95,10 +105,11 @@ public class RouteStepTest extends OpMode {
         paths.giveTimesTo(times);
 
         RouteStep step = STEPS[chosenStep];
-        robot = new RobotHardware(hardwareMap, blueAlliance, paths.pose(step.from), SPEEDS[chosenSpeed]);
+        robot = new RobotHardware(hardwareMap, blueAlliance, paths.pose(step.from), SPEEDS[chosenSpeed], startsInFlower());
         executor = new AutoExecutor(robot, paths, Field.OURS, blueAlliance, new PlannerSettings(), times,
                 message -> telemetry.log().add(message));
         executor.runOnly(step.task, 1.5 / SPEEDS[chosenSpeed]);
+        if (startsInFlower()) executor.startWithArmDown(step.from);
         resetRuntime();
     }
 

@@ -191,6 +191,43 @@ public class AutoExecutorTest {
         assertTrue("" + match, match.parked());
     }
 
+    /** Found in the Phase 4 review: the arm was still moving when a fast robot reached the FLOWER. */
+    @Test
+    public void theArmIsDownInTimeEvenAtTopSpeed() {
+        for (double armSeconds : new double[]{0.2, 0.4, 0.5, 0.6, 0.9}) {
+            for (Route route : Route.values()) {
+                Match match = new Match(true, route, 1);
+                match.robot.armSeconds = match.times.armSeconds = armSeconds;
+                match.robot.shareOfTopSpeed = 1;
+                match.robot.braking = 200;
+                match.run(); // the pretend robot complains if it isn't
+            }
+        }
+    }
+
+    /** Blocked on Path 3, so it has to use a backup path to the FLOWER, with a slow arm. */
+    @Test
+    public void aBackupPathAlsoWaitsForTheArm() {
+        for (double blockedFrom = 15; blockedFrom < 18; blockedFrom += 0.5) {
+            Match match = fast();
+            match.robot.armSeconds = match.times.armSeconds = 1.0;
+            match.robot.blockedFrom = blockedFrom;
+            match.robot.blockedUntil = blockedFrom + 1.3;
+            match.run();
+        }
+    }
+
+    @Test
+    public void aWallJustBeforeTheEndDoesntCostASecond() {
+        Match normal = fast().run();
+        Match shorter = fast();
+        shorter.robot.wallStopsUsShortInches = 0.6;
+        shorter.run();
+        assertEquals("" + shorter, normal.robot.tips, shorter.robot.tips);
+        assertFalse("" + shorter, shorter.logHas("BLOCKED"));
+        assertFalse("" + shorter, shorter.logHas("close enough"));
+    }
+
     @Test
     public void missingPartnerBallsDontStopUs() {
         Match match = fast();
@@ -222,6 +259,9 @@ public class AutoExecutorTest {
             match.settings.shootFromCorners = random.nextBoolean();
             match.robot.accuracy = 0.5 + 0.5 * random.nextDouble();
             match.robot.slower = 0.9 + 0.35 * random.nextDouble();
+            match.robot.shareOfTopSpeed = 0.6 + 0.4 * random.nextDouble();
+            match.robot.braking = 60 + 140 * random.nextDouble();
+            match.robot.wallStopsUsShortInches = random.nextBoolean() ? 0 : 0.8 * random.nextDouble();
             match.robot.turretDegreesPerSecond = 120 + 300 * random.nextDouble();
             match.robot.shooterRPMPerSecond = 1500 + 2500 * random.nextDouble();
             match.robot.cameraWorks = random.nextInt(4) != 0;
@@ -256,6 +296,7 @@ public class AutoExecutorTest {
         assertEquals("" + match, AutoExecutor.Step.FINISHED, match.executor.getStep());
         assertFalse("" + match, match.robot.anythingOn());
         assertEquals(0, match.robot.shots);
+        assertEquals("the turret must not move, or the next test starts with a wrong zero", 0, match.robot.turretNow(), 0);
         assertTrue(match.robot.pose().distance(match.paths.pose(Place.FAST_FLOWER_AUDIENCE)) < 1);
     }
 }

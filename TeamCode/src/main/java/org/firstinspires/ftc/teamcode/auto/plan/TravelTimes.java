@@ -63,32 +63,26 @@ public class TravelTimes {
     }
 
     /**
-     * True if the robot has to stop in front of this FLOWER to lower the arm. The arm must be down
-     * before it reaches the FLOWER, and FAST only lowers it on the straight part of the drive in. If
-     * that drive is quicker than the arm, we stop first. BACKUP always stops.
+     * True if Path 1 (start to audience FLOWER, on the fast route) has to stop to lower the arm. It only
+     * keeps going if the arm has enough time even at our top speed, without counting on slowing down.
+     * Every other path into a FLOWER always stops.
      */
-    public boolean stopsToLowerArm(Route route, Source source) {
-        if (route == Route.BACKUP) return true;
-
-        double driving = secondsToStopFrom(lowerArmFromInches(source))
-                - secondsToStopFrom(AutoConstants.FAST_ARM_DOWN_BY_INCHES);
-        return armSeconds > driving;
-    }
-
-    /** FAST starts lowering the arm this far before the FLOWER. */
-    public static double lowerArmFromInches(Source source) {
-        return source == Source.FLOWER_AUDIENCE
-                ? AutoConstants.FAST_ARM_DOWN_FROM_AUDIENCE_INCHES : AutoConstants.FAST_ARM_DOWN_FROM_SIDE_INCHES;
+    public boolean path1StopsForArm() {
+        double leastSeconds = (AutoConstants.PATH_1_ARM_DOWN_FROM_INCHES - AutoConstants.FAST_ARM_DOWN_BY_INCHES)
+                / AutoConstants.TOP_SPEED_FORWARD_INCHES_PER_SECOND;
+        return armSeconds * AutoConstants.ARM_TIME_MARGIN > leastSeconds;
     }
 
     /** Time the arm adds to a FLOWER pickup. */
     private double extraArmSeconds(Route route, Source source) {
-        if (!stopsToLowerArm(route, source)) return 0;
         if (route == Route.BACKUP) return armSeconds; // its path times already include the stop
+
+        boolean path1 = source == Source.FLOWER_AUDIENCE; // nearly always how we get there
+        if (path1 && !path1StopsForArm()) return 0;
 
         // Slow down to a stop, wait for the arm, then drive in, instead of driving straight in.
         double in = AutoConstants.FAST_STRAIGHT_IN_INCHES;
-        double lowerFrom = lowerArmFromInches(source);
+        double lowerFrom = path1 ? AutoConstants.PATH_1_ARM_DOWN_FROM_INCHES : AutoConstants.ARM_DOWN_FROM_INCHES;
         double slowDown = secondsToStopFrom(lowerFrom - in);
         double driveIn = 2 * Math.sqrt(in / inchesPerSecondSquared) * drivingFactor;
         return Math.max(slowDown, armSeconds) + driveIn - secondsToStopFrom(lowerFrom);

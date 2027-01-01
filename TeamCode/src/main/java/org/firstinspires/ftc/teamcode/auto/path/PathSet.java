@@ -105,10 +105,12 @@ public abstract class PathSet {
      * from the HIVE, FLOWERS and walls (LivePathTest).
      *
      * @param flower the FLOWER we may still be in, so we back straight out of it first. null if none
+     * @param stopAtDoorway stop FAST_STRAIGHT_IN_INCHES before the end, to lower the arm there
      * @return null if we're already there, or if we're under the HIVE and there's no safe way
      */
-    public Path buildLive(Pose current, Place to, Place flower) {
+    public Path buildLive(Pose current, Place to, Place flower, boolean stopAtDoorway) {
         Pose end = pose(to);
+        if (stopAtDoorway) end = along(end, -AutoConstants.FAST_STRAIGHT_IN_INCHES);
         if (current.distance(end) < ALREADY_THERE_INCHES) return null;
 
         Pose from = blueView(current);
@@ -123,7 +125,7 @@ public abstract class PathSet {
         Pose start = points.get(points.size() - 1);
 
         Pose blueEnd = blueView(end);
-        Pose door = to.needsStraightApproach() ? along(blueEnd, -TURNING_INCHES * 0.6) : blueEnd;
+        Pose door = to.needsStraightApproach() ? along(blueView(pose(to)), -TURNING_INCHES * 0.6) : blueEnd;
 
         // Sideways into the lane. If that leaves too little lane to turn in, go on a bit first, toward
         // the middle of the field, and come back.

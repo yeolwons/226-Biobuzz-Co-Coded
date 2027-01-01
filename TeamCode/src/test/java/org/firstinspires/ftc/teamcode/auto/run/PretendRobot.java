@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.auto.hive.TagSighting;
 import org.firstinspires.ftc.teamcode.auto.path.CameraView;
 import org.firstinspires.ftc.teamcode.auto.path.PathSet;
 import org.firstinspires.ftc.teamcode.auto.path.PathTimer;
+import org.firstinspires.ftc.teamcode.auto.plan.Place;
 import org.firstinspires.ftc.teamcode.auto.plan.Route;
 import org.firstinspires.ftc.teamcode.auto.plan.Source;
 
@@ -37,6 +38,9 @@ class PretendRobot implements AutoRobot {
     boolean cameraWorks = true;
     double accuracy = 1;
     double slower = 1; // 1.2 = every drive takes 20% longer
+    double shareOfTopSpeed = AutoConstants.EST_SHARE_OF_TOP_SPEED;
+    double braking = 140; // Pedro brakes late and hard. Worked out from our tuned numbers.
+    double wallStopsUsShortInches = 0; // the nose reaches a wall this much before the path ends
     double settleSeconds = 0.4; // it still wobbles this long after a path ends
     double armSeconds = AutoConstants.EST_ARM_SECONDS;
     double pickupSeconds = AutoConstants.EST_FLOWER_PICKUP_SECONDS;
@@ -125,11 +129,17 @@ class PretendRobot implements AutoRobot {
             int last = pathSeconds.length - 1;
             int i = 0;
             while (i < last && pathSeconds[i] < pathTime) i++;
-            pose = path.get((double) i / last);
+            Pose next = path.get((double) i / last);
+            boolean atWall = isAtWall(path.endPose()) && next.distance(path.endPose()) < wallStopsUsShortInches;
+            if (!atWall) pose = next;
         }
         speed = before.distance(pose) / STEP_SECONDS;
         if (speed > 5) lastFastAt = now;
         if (now - lastFastAt < settleSeconds) speed = Math.max(speed, 4);
+    }
+
+    private boolean isAtWall(Pose end) {
+        return end.distance(paths.pose(Place.FAST_CORNER)) < 1 || end.distance(paths.pose(Place.FAST_GARDEN)) < 1;
     }
 
     private void moveMechanisms() {
@@ -182,7 +192,7 @@ class PretendRobot implements AutoRobot {
             nextBallAt = Double.POSITIVE_INFINITY;
             return;
         }
-        if (Double.isInfinite(nextBallAt)) nextBallAt = now;
+        if (Double.isInfinite(nextBallAt)) nextBallAt = now + 0.6 * secondsPerBall; // partway through its turn
         if (now < nextBallAt || held == 0) return;
 
         nextBallAt += secondsPerBall;
@@ -255,7 +265,7 @@ class PretendRobot implements AutoRobot {
 
     /** True if anything is still running. */
     boolean anythingOn() {
-        return path != null || intake != 0 || feed != 0 || rpmWanted != 0;
+        return path != null || intake != 0 || feed != 0 || rpmWanted != 0 || turretSpeed != 0;
     }
 
     // ----- AutoRobot -----
@@ -276,18 +286,29 @@ class PretendRobot implements AutoRobot {
             problem("a path starts " + Math.round(newPath.get(0).distance(pose)) + " in away from the robot");
         }
         path = newPath;
-        pathSeconds = PathTimer.secondsAlong(newPath);
+        pathSeconds = PathTimer.secondsAlong(newPath, shareOfTopSpeed, braking);
         pathTime = 0;
     }
 
     @Override
     public boolean pathDone() {
-        return path == null || pathTime >= pathSeconds[pathSeconds.length - 1];
+        if (path == null) return true;
+        boolean stoppedShort = isAtWall(path.endPose()) && wallStopsUsShortInches > 0.3; // Pedro needs 97.5%
+        return !stoppedShort && pathTime >= pathSeconds[pathSeconds.length - 1];
     }
 
     @Override
     public void stopDriving() {
         path = null;
+    }
+
+    @Override
+    public void turnOff() {
+        path = null;
+        intake = 0;
+        feed = 0;
+        rpmWanted = 0;
+        turretWanted = turret;
     }
 
     @Override

@@ -32,13 +32,16 @@ public class RobotHardware implements AutoRobot {
     private final Transfer transfer;
     private final FlowerIntake flowerIntake;
     private final Hood hood;
+    private boolean off = false;
 
     /**
      * The turret must point straight ahead when this runs, because that becomes 0 degrees.
      *
      * @param maxDrivePower 1 for matches, less for slow tests
+     * @param armDown       true only if the robot already stands in a FLOWER with its arm down
      */
-    public RobotHardware(HardwareMap hardwareMap, boolean blueAlliance, Pose start, double maxDrivePower) {
+    public RobotHardware(HardwareMap hardwareMap, boolean blueAlliance, Pose start, double maxDrivePower,
+                         boolean armDown) {
         shooter = new Shooter(hardwareMap);
         intake = new Intake(hardwareMap);
         transfer = new Transfer(hardwareMap);
@@ -46,7 +49,8 @@ public class RobotHardware implements AutoRobot {
         turret.resetTurretEncoder();
         turret.setTurretBehavior();
         flowerIntake = new FlowerIntake(hardwareMap);
-        flowerIntake.update(); // arm up
+        flowerIntake.setDown(armDown);
+        flowerIntake.update();
         hood = new Hood(hardwareMap);
         hive = new HiveWatcher(hardwareMap, blueAlliance, turret);
 
@@ -62,14 +66,23 @@ public class RobotHardware implements AutoRobot {
     public void update(double nowSeconds) {
         follower.update();
         hive.update(nowSeconds);
+        PoseStorage.updateFromPedro(follower.pose()); // so TeleOp knows where we are
+        if (off) return; // nothing may move on its own any more (G403)
+
         shooter.update();
         turret.update();
         flowerIntake.update();
-        PoseStorage.updateFromPedro(follower.pose()); // so TeleOp knows where we are
     }
 
-    /** Every motor off, right now. */
+    /** For the OpMode's stop(). */
     public void stop() {
+        turnOff();
+        hive.stop();
+    }
+
+    @Override
+    public void turnOff() {
+        off = true;
         follower.stop();
         follower.update();
         shooter.setTargetRPM(0);
@@ -77,7 +90,6 @@ public class RobotHardware implements AutoRobot {
         intake.update(0);
         transfer.update(0);
         turret.stop();
-        hive.stop();
     }
 
     // ----- AutoRobot -----

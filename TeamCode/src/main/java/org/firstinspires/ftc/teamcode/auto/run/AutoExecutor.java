@@ -59,6 +59,7 @@ public class AutoExecutor {
     private Place goingTo;
     private double driveTimeout;
     private boolean stopAtDoorway;
+    private boolean onPath1;
     private Pose progressPose;
     private double progressTime;
     private int failedDrives = 0;
@@ -91,10 +92,16 @@ public class AutoExecutor {
         aimer = new Aimer(field);
     }
 
-    /** Do just this one task, then stop. For test OpModes. The shooter only runs if the task shoots. */
+    /** Do just this one task, then stop. For test OpModes. The shooter and turret only run if the task shoots. */
     public void runOnly(Decision task, double timeoutFactor) {
         onlyTask = task;
         this.timeoutFactor = timeoutFactor;
+    }
+
+    /** Call before the first update() if the robot already stands in this FLOWER with its arm down. */
+    public void startWithArmDown(Place flower) {
+        armFlower = flower;
+        armDown = true;
     }
 
     /** @param secondsSinceStart since AUTO started */
@@ -216,18 +223,19 @@ public class AutoExecutor {
 
         Place from = knownPlaceWithPathTo(next);
         Path path = from == null ? null : paths.get(from, next);
-        boolean mustStopForArm = driveStep == Step.DRIVE && to.approach() == null && isFlower(to)
-                && times.stopsToLowerArm(settings.route, task.source);
-        if (path != null && mustStopForArm) {
+        // Only Path 1 can leave the arm enough time to go down on the way.
+        onPath1 = from == Place.FAST_START && to == Place.FAST_FLOWER_AUDIENCE;
+        stopAtDoorway = driveStep == Step.DRIVE && to.approach() == null && isFlower(to)
+                && !(onPath1 && !times.path1StopsForArm());
+        if (path != null && stopAtDoorway) {
             path = paths.getToDoorway(from, next);
-            stopAtDoorway = true;
         }
 
         driveName = from + " to " + next;
         if (path == null) {
             // We aren't where we should be. Back out of a FLOWER first if we might still be in one.
             driveName = "backup path to " + next;
-            path = paths.buildLive(robot.pose(), next, armFlower);
+            path = paths.buildLive(robot.pose(), next, armFlower, stopAtDoorway);
         }
         if (driveStep == Step.DRIVE_IN) {
             path = paths.straightTo(robot.pose(), to);
@@ -254,10 +262,13 @@ public class AutoExecutor {
             progressPose = pose;
             progressTime = now;
         }
+        boolean arrivedAtWall = pose.distance(paths.pose(goingTo)) < AutoConstants.ARRIVED_INCHES
+                && robot.inchesPerSecond() < AutoConstants.SHOOT_BELOW_INCHES_PER_SECOND
+                && now - progressTime > AutoConstants.ARRIVED_SECONDS;
         boolean stalled = now - progressTime > AutoConstants.STALL_SECONDS * timeoutFactor;
         boolean tooLong = secondsInStep() > driveTimeout;
 
-        if (robot.pathDone()) {
+        if (robot.pathDone() || arrivedAtWall) {
             say(String.format(Locale.US, "%s: %.2f s", driveName, secondsInStep()));
             failedDrives = 0;
             arrived();
@@ -304,6 +315,12 @@ public class AutoExecutor {
         failedDrives++;
         say(why);
         if (task.task == Decision.Task.COLLECT) {
+            // If the intake was already running we may have some of the balls. Believe we have them all: then
+            // we go and shoot instead of picking up more than 4 (G407).
+            double toGo = robot.pose().distance(paths.pose(settings.route.from(task.source)));
+            if (toGo < AutoConstants.INTAKE_ON_WITHIN_INCHES || pickupPose != null) {
+                world.collected(task.source, task.ballsToPickUp);
+            }
             world.sourceIsEmpty(task.source); // don't try the same thing again
         }
         if (task.task == Decision.Task.PARK) {
@@ -358,8 +375,9 @@ public class AutoExecutor {
         double toGo = collecting ? pose.distance(paths.pose(settings.route.from(task.source))) : Double.NaN;
 
         // Lower the arm on the way in, but never before the turn is done.
+        double lowerFrom = onPath1 ? AutoConstants.PATH_1_ARM_DOWN_FROM_INCHES : AutoConstants.ARM_DOWN_FROM_INCHES;
         if (step == Step.DRIVE && collecting && isFlower(goingTo) && goingTo.approach() == null
-                && toGo < TravelTimes.lowerArmFromInches(task.source) && facing(goingTo)) {
+                && toGo < lowerFrom && facing(goingTo)) {
             lowerArmFor(goingTo);
         }
 
@@ -470,6 +488,7 @@ public class AutoExecutor {
                 || world.getBlueViewRaisedCell() != target;
         if (onlyTask == null && tippedOrMoving) {
             robot.setFeed(0);
+            if (ballsFed > 0 && now - ballStarted < times.secondsPerBall) world.lastBallMayStillBeHeld();
             goTo(Step.DECIDE);
             return;
         }
@@ -490,6 +509,7 @@ public class AutoExecutor {
 
     private void updateAim() {
         if (task == null || goingTo == null) return;
+        if (onlyTask != null && onlyTask.ballsToShoot == 0) return; // a driving test: shooter and turret stay still
         if (task.task == Decision.Task.PARK) {
             robot.setShooterRPM(0);
             return;
@@ -500,8 +520,7 @@ public class AutoExecutor {
         HiveCell cell = task.task == Decision.Task.SHOOT ? target : cellFor(goingTo);
 
         ShotTable.Shot shot = shots.forDistance(aimer.shotInches(cell, there));
-        boolean onlyDriving = onlyTask != null && onlyTask.ballsToShoot == 0;
-        robot.setShooterRPM(onlyDriving ? 0 : shot.rpm);
+        robot.setShooterRPM(shot.rpm);
         robot.setHoodDegrees(shot.hoodDegrees);
 
         boolean driving = step == Step.DRIVE || step == Step.DRIVE_IN || step == Step.LOWER_ARM;
@@ -537,10 +556,7 @@ public class AutoExecutor {
     public void finish(String why) {
         if (step != Step.FINISHED) say("FINISHED: " + why);
         step = Step.FINISHED;
-        robot.stopDriving();
-        robot.setIntake(0);
-        robot.setFeed(0);
-        robot.setShooterRPM(0);
+        robot.turnOff();
     }
 
     public Step getStep() {

@@ -130,8 +130,8 @@ public class PathLibraryTest {
 
     @Test
     public void buildLiveCopesWithBeingThereAlready() {
-        assertNull(blue.buildLive(blue.pose(Place.START), Place.START, null));
-        assertNotNull(blue.buildLive(new Pose(110, 100, 0), Place.PARK, null));
+        assertNull(blue.buildLive(blue.pose(Place.START), Place.START, null, false));
+        assertNotNull(blue.buildLive(new Pose(110, 100, 0), Place.PARK, null, false));
     }
 
     @Test

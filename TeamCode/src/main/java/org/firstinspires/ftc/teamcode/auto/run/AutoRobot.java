@@ -23,6 +23,9 @@ public interface AutoRobot {
     /** Wheels off. */
     void stopDriving();
 
+    /** Everything off, and it stays off: wheels, intake, feed, shooter and turret. */
+    void turnOff();
+
     // ----- Balls -----
     /** 1 is full power in, 0 is off. */
     void setIntake(double power);

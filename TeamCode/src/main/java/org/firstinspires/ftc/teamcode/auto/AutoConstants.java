@@ -37,6 +37,10 @@ public class AutoConstants {
     // Moving less than this for this long means something is blocking us.
     public static final double STALL_INCHES = 1;
     public static final double STALL_SECONDS = 1;
+    // This close, and not moving for this long, counts as arrived. With our nose on a wall the path itself
+    // may never finish.
+    public static final double ARRIVED_INCHES = 1.5;
+    public static final double ARRIVED_SECONDS = 0.2;
     // After this many failed drives, stop collecting and park.
     public static final int MAX_FAILED_DRIVES = 3;
     // Run the intake only near the balls we want, so it doesn't pick up a 5th one on the way (G407).
@@ -123,16 +127,19 @@ public class AutoConstants {
     // ESTIMATED at 3.2 s. Around stays clear of the HIVE's legs and of the balls that spill.
     public static final boolean FAST_DRIVE_UNDER_HIVE = false;
 
-    // Start lowering the flower arm this far before the FLOWER. Path 1 never turns, so it can start
-    // early. On the way to the side FLOWER it waits until the turn is done.
-    public static final double FAST_ARM_DOWN_FROM_AUDIENCE_INCHES = 28;
-    public static final double FAST_ARM_DOWN_FROM_SIDE_INCHES = 13;
+    // Start lowering the flower arm this far before the FLOWER. Path 1 never turns and has open floor in
+    // front of it, so there it can start early and the robot doesn't have to stop. Every other path turns
+    // first, so it starts late and the robot stops to wait for the arm.
+    public static final double PATH_1_ARM_DOWN_FROM_INCHES = 58;
+    public static final double ARM_DOWN_FROM_INCHES = 13;
+    // Allow the arm this many times its measured time, in case it's slower with a low battery.
+    public static final double ARM_TIME_MARGIN = 1.2;
     // The last part into a FLOWER is this long and straight. If the arm needs longer than the drive
     // gives it, the robot stops here until it's down.
     public static final double FAST_STRAIGHT_IN_INCHES = 9;
     // Leaving a FLOWER, back out this far before lifting the arm.
     // TODO: check on the robot that it lifts without catching the FLOWER.
-    public static final double FAST_ARM_UP_AFTER_INCHES = 7.0;
+    public static final double FAST_ARM_UP_AFTER_INCHES = 6.5;
     // The arm reaches 15.9 in, and the FLOWER starts about 5 in from the wall, so it must be all the way
     // down by here or it hits the FLOWER's pipes.
     public static final double FAST_ARM_DOWN_BY_INCHES = 6.1;

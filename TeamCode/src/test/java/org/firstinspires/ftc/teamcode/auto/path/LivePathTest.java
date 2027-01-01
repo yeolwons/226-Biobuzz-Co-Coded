@@ -37,12 +37,14 @@ public class LivePathTest {
                     Place flower = t < 0.3 && ends[0].contains("FLOWER") ? first
                             : t > 0.7 && ends[1].contains("FLOWER") ? last : null;
                     for (Place to : TO) {
-                        Path path = paths.buildLive(stopped, to, flower);
+                        boolean toFlower = to == Place.FAST_FLOWER_AUDIENCE || to == Place.FAST_FLOWER_SIDE;
+                        Path path = paths.buildLive(stopped, to, flower, toFlower);
                         if (path == null) continue;
                         checked++;
                         // Near a wall or FLOWER to begin with, we may be closer. It must not get worse.
                         CollisionChecker.Contact contact = new CollisionChecker.Contact(
-                                0, flower != null ? 10 : 4, true).atTheEnd(0, to.needsStraightApproach() ? 13 : 0);
+                                flower != null ? 30 : 0, flower != null ? 10 : 4, true)
+                                .atTheEnd(toFlower ? 13 : 0, to.needsStraightApproach() ? 13 : 0);
                         for (CollisionChecker.Closest closest : CollisionChecker.check(
                                 path, true, field, contact, CollisionChecker.HiveRule.KEEP_OUT)) {
                             if (closest.inches < CLEARANCE_INCHES) {
@@ -66,9 +68,9 @@ public class LivePathTest {
             Pose stopped = path.get(0.5);
             Pose redStopped = new Pose(Field.OURS.turn(stopped.x()), Field.OURS.turn(stopped.y()), stopped.heading() + Math.PI);
             for (Place to : TO) {
-                Path bluePath = blue.buildLive(stopped, to, null);
+                Path bluePath = blue.buildLive(stopped, to, null, false);
                 if (bluePath == null) continue;
-                Path redPath = red.buildLive(redStopped, to, null);
+                Path redPath = red.buildLive(redStopped, to, null, false);
                 for (double t = 0; t <= 1; t += 0.1) {
                     Pose expected = bluePath.get(t);
                     Pose actual = red.blueView(redPath.get(t));
@@ -83,6 +85,6 @@ public class LivePathTest {
     public void saysSoWhenThereIsNoSafeWay() {
         PathSet paths = PathSet.forRoute(Route.FAST, true, Field.OURS);
         Pose underTheHive = new Pose(Field.OURS.centerInches + 9, Field.OURS.centerInches, Math.toRadians(270));
-        assertNull(paths.buildLive(underTheHive, Place.FAST_PARK, null));
+        assertNull(paths.buildLive(underTheHive, Place.FAST_PARK, null, false));
     }
 }

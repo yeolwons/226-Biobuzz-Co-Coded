@@ -85,6 +85,11 @@ public class WorldState {
         lastShotSeconds = elapsedSeconds;
     }
 
+    /** We stopped feeding partway through a ball, so it may still be in the robot. Count it as held (G407). */
+    public void lastBallMayStillBeHeld() {
+        pollenHeld = Math.min(AutoConstants.MAX_BALLS_HELD, pollenHeld + 1);
+    }
+
     /**
      * Call every loop with the time and what the HIVE tracker says.
      * When we can see the HIVE we believe it. When we can't, we go by shots fired and time.
