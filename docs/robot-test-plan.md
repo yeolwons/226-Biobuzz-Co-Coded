@@ -2,7 +2,7 @@
 
 Do these in order. **If a step says stop, don't go on. Tell us what you saw.** Keep one person on the Stop button whenever the robot moves.
 
-Steps 1 to 5 use OpModes in the TeleOp list, group "Test". Step 6 needs the auto from Phase 5.
+Steps 1 to 5 use OpModes in the TeleOp list, group "Test". Step 6 is the first real auto. Step 7 needs Phase 6.
 
 ## 1. Field size and start pose (10 minutes, robot off)
 
@@ -91,7 +91,26 @@ The right CELL must be up. Shoot 20 from each spot, in groups of 4 (Y). If shots
 
 **Stop if** any spot is under 14 of 20. Fix that spot before running the route. If a corner is much worse than its replacement spot, set `shootFromCorners` to false.
 
-## 6. The full route (30 minutes)
+## 6. One Tip Auto (30 minutes)
+
+OpMode: **One Tip Auto**, in the autonomous list. See [phase-5-one-tip-auto.md](phase-5-one-tip-auto.md).
+
+- [ ] Press Init with the turret straight ahead. Nothing may move except the flower arm.
+- [ ] Try every choice with the dpad. Check the alliance on the screen before each run.
+- [ ] Run it with balls. It must wait at the start until the HIVE has tipped, then park.
+- [ ] Load only 2 balls. It must notice the HIVE didn't tip, fetch more, and try again.
+- [ ] Unplug the Limelight and run it. It must still park.
+- [ ] Hold the robot for 2 seconds on its way. It must carry on, and park.
+- [ ] Repeat the first run as the other alliance, and from the other start position.
+- [ ] Open the log file. Is the slowest loop under 100 ms?
+
+**Stop if** it doesn't park, anything moves after it ends, it shoots while the HIVE is moving, or it goes the wrong way for your alliance.
+
+**Ready for a match:** 5 runs in a row with a tip and PARK.
+
+## 7. The full route (30 minutes)
+
+This needs the 2 and 3 tip autos from Phase 6.
 
 - [ ] Run it without balls at 60%, then 100%.
 - [ ] Run it with balls, the partner's 4 already in the corner.
@@ -103,4 +122,4 @@ The right CELL must be up. Shoot 20 from each spot, in groups of 4 (Y). If shots
 
 **Stop if** it doesn't park, moves after 30 s, shoots while the HIVE is moving, or crosses the center line.
 
-**Ready for a match:** 5 runs in a row with 2 or more tips and PARK. If you can't get that, use the backup route.
+**Ready for a match:** 5 runs in a row with 2 or more tips and PARK. If you can't get that, use One Tip Auto.

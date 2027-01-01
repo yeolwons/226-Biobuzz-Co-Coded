@@ -1,6 +1,6 @@
 # Phase 4: The executor and the test OpModes
 
-**Nothing here has run on the robot.** No match auto uses the executor yet. That's Phase 5.
+**Nothing here has run on the robot.** One Tip Auto from [Phase 5](phase-5-one-tip-auto.md) uses it.
 
 ## What was built
 
@@ -71,7 +71,6 @@ A pretend robot with a turret speed, spin-up, arm time, camera view and tipping 
 - **The arm lifts while the robot starts to turn** after backing 6.5 in out of a FLOWER. Your brief says to retract before turning. Waiting for it would cost about 0.5 s at each FLOWER. Paths stay 2 in clear even with the arm still out.
 - **Without a ball counter** the robot believes every pickup got 4. It finds out only when the HIVE doesn't tip. When it isn't sure, it assumes it holds more, not fewer, because of the 4-ball limit.
 - **Turn the turret back to straight ahead before every Init or test.** Its zero is wherever it points then. After a wrong zero it can run into its hard stop.
-- **The match log file** (section 11 of the brief) comes with the auto in Phase 5. For now the decisions and times go to the Driver Station.
 
 ## Numbers I chose
 
