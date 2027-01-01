@@ -31,7 +31,7 @@ So there is plenty of time to spare, even on a slow robot.
 | Partner | Leaves us 4 balls, shoots their 4, or nothing |
 | Tips to go for | 1 (this auto only goes for 1) |
 
-4. Check the screen: Limelight connected, HIVE seen, battery, **Dashboard off**.
+4. Check the screen: Limelight connected, camera **OK**, battery, **Dashboard off**. If the camera line says **WRONG**, check the alliance, how the HIVE is set, and the tag heights. On the BACKUP start the camera can't see our tags during init, and that's normal.
 5. Press Start.
 
 **The choices go back to BLUE and FAST every time you press Init.** Check them before every match.
@@ -40,24 +40,37 @@ So there is plenty of time to spare, even on a slow robot.
 
 | Problem | What it does |
 |---|---|
-| No Limelight | Goes by the 4 shots, then parks |
+| No Limelight, or it stops working | Goes by the 4 shots, then parks |
+| The camera reads wrong (bent mount, wrong tag heights) | Ignores it for the rest of the match, and says so in the log |
 | The shooter or turret doesn't work | Gives up after 2 tries and parks |
 | Blocked | Tries another way, then parks |
-| The camera loses the HIVE before it swings | Goes for more balls to be safe |
 
-On the laptop, in 400 matches with random trouble (misses, slow robot, no camera, short blocks), it parked in all 400 and got the tip in 392. That is with my guessed times.
+On the laptop, in 400 matches with random trouble (misses, slow robot, short blocks, a camera that is missing, wrong or dies partway), it parked in all 400 and got the tip in 388. That is with my guessed times.
 
 ## Match log
 
-Every auto saves a file on the Control Hub, in `FIRST/data/auto-logs`, named with the date and time. It opens in a spreadsheet: time, position, step, balls held, CELL load, tips, HIVE, shots, battery, and every decision with its reason. The last line says how fast the loop ran.
+Every auto that was started saves a file on the Control Hub, also if the code crashes, in `FIRST/data/auto-logs`, named with the date and time. It opens in a spreadsheet: time, position, step, balls held, CELL load, tips, HIVE, shots, battery, and every decision with its reason. The last line says how fast the loop ran.
 
 It is kept in memory during the auto and written when it ends, so it doesn't slow the robot. The newest 40 files are kept.
 
 ## What changed elsewhere
 
 - **The planner now stays to check the last tip it wants**, if it could still fix a miss. This is what makes the fallback reliable. The 2 and 3 tip results didn't change.
-- **It counts a tip as sure when it saw the HIVE swing.** From a shooting spot the tags turn away when it tips, so we rarely see the end.
+- **The camera has to earn our trust.** We know how the HIVE is set when the match starts, so the camera must show that first. If it says something impossible, like a tip before anyone has shot, we ignore it.
+- **Shooting from a FLOWER spot:** if the robot has to drive back there only to shoot, it now stops just in front of the FLOWER instead of driving into it.
 
 ## For Phase 6
 
 `PlannedAuto.java` does all the work. The 2 and 3 tip autos only have to allow more tips.
+
+## Fixed after the review
+
+The read-only reviewer found these, and each one now has a test:
+
+- **A camera that was connected but read wrong made the auto park without shooting.** A tilt error of 5 or 6° was enough. That was worse than having no camera.
+- A shaky picture before the first shot could count as a tip.
+- If the camera died partway, the 1-tip auto drove a long route instead of parking.
+- The 30 s clock started a moment late.
+- No log was saved after a crash.
+
+While testing those fixes I blocked the pretend robot at every quarter second of the route, and found a real hang: going back to a FLOWER to shoot, it waited forever for its arm.
