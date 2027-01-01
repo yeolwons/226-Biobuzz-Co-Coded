@@ -123,6 +123,13 @@ public class Turret {
         return turret.getCurrentPosition();
     }
 
+    /** Wherever the turret points now becomes 0 degrees, which has to be straight ahead. Motor power stays 0. */
+    public void thisIsStraightAhead() {
+        resetTurretEncoder();
+        setTurretBehavior();
+        targetAngle = 0;
+    }
+
     public void resetTurretEncoder() {
         turret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
     }

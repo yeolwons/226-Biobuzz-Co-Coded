@@ -35,8 +35,7 @@ public class TurretAimTest extends OpMode {
     @Override
     public void init() {
         turret = new Turret(hardwareMap);
-        turret.resetTurretEncoder();
-        turret.setTurretBehavior();
+        turret.thisIsStraightAhead();
         localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
     }
 
@@ -46,12 +45,13 @@ public class TurretAimTest extends OpMode {
         if (gamepad1.bWasPressed()) blueAlliance = false;
         telemetry.addData("Alliance", "%s   (X = blue, B = red)", blueAlliance ? "BLUE" : "RED");
         telemetry.addLine("Robot at the start: back on the far wall for blue, on the audience wall for red.");
-        telemetry.addLine("Turret pointing straight ahead.");
+        telemetry.addLine("Turret pointing straight ahead when you press Start.");
         telemetry.update();
     }
 
     @Override
     public void start() {
+        turret.thisIsStraightAhead(); // again, in case someone straightened it after Init
         paths = PathSet.forRoute(Route.FAST, blueAlliance, Field.OURS);
         localizer.setPose(paths.pose(Place.FAST_START));
         hive = new HiveWatcher(hardwareMap, blueAlliance, turret);

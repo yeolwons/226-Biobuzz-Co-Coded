@@ -46,8 +46,7 @@ public class RobotHardware implements AutoRobot {
         intake = new Intake(hardwareMap);
         transfer = new Transfer(hardwareMap);
         turret = new Turret(hardwareMap);
-        turret.resetTurretEncoder();
-        turret.setTurretBehavior();
+        turret.thisIsStraightAhead();
         flowerIntake = new FlowerIntake(hardwareMap);
         flowerIntake.setDown(armDown);
         flowerIntake.update();
@@ -64,6 +63,7 @@ public class RobotHardware implements AutoRobot {
 
     /** Call when AUTO starts, with what was chosen during init. */
     public void startMatch(boolean blueAlliance, Pose start) {
+        turret.thisIsStraightAhead(); // again, in case someone straightened it after Init
         hive.startOver(blueAlliance);
         follower.setPose(start);
     }

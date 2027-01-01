@@ -58,8 +58,7 @@ public class ShootingSpotTest extends OpMode {
     public void init() {
         shooter = new Shooter(hardwareMap);
         turret = new Turret(hardwareMap);
-        turret.resetTurretEncoder();
-        turret.setTurretBehavior();
+        turret.thisIsStraightAhead();
         intake = new Intake(hardwareMap);
         transfer = new Transfer(hardwareMap);
         hood = new Hood(hardwareMap);
@@ -71,12 +70,13 @@ public class ShootingSpotTest extends OpMode {
         if (gamepad1.xWasPressed()) blueAlliance = true;
         if (gamepad1.bWasPressed()) blueAlliance = false;
         telemetry.addData("Alliance", "%s   (X = blue, B = red)", blueAlliance ? "BLUE" : "RED");
-        telemetry.addLine("Turret pointing straight ahead before you press Init.");
+        telemetry.addLine("Turret pointing straight ahead when you press Start.");
         telemetry.update();
     }
 
     @Override
     public void start() {
+        turret.thisIsStraightAhead(); // again, in case someone straightened it after Init
         paths = PathSet.forRoute(Route.FAST, blueAlliance, Field.OURS);
         hive = new HiveWatcher(hardwareMap, blueAlliance, turret);
     }

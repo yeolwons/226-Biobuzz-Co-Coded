@@ -59,7 +59,7 @@ public abstract class PlannedAuto extends OpMode {
         telemetry.addData("Camera", menu.getCameraCheck(robot.hiveState()));
         telemetry.addData("Battery", "%.1f V", robot.shooter.getBatteryVoltage());
         MatchCheck.addDashboardWarning(telemetry);
-        telemetry.addLine("Turret straight ahead? Arm up? 4 balls in?");
+        telemetry.addLine("Turret straight ahead? It must be when you press Start. Arm up? 4 balls in?");
         telemetry.update();
     }
 
