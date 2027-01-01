@@ -19,9 +19,9 @@ Three autos that shoot, watch the HIVE, and change their plan when a shot misses
 2. Press Init. Set alliance, start, partner and tips with the dpad. **They go back to BLUE and FAST every time.**
 3. Check the screen: camera **OK**, battery, **Dashboard off**.
 4. Agree with your partner:
-   - **They leave us 4 balls:** in the audience corner, in a 2 by 2 block against the audience wall, its middle 6 in from our wall. They must be out of the corner by 11 s.
+   - **They leave us 4 balls:** in the audience corner, in a 2 by 2 block against the audience wall, its middle 6 in from our wall. They must be **out of the corner by 9 s**.
    - **They shoot:** not before 6 s, and done by 8 s.
-   - **Neither:** use Two Tip Auto and choose "nothing we can use". Nothing on our robot counts balls, so if they don't come and we didn't choose this, the robot shoots air and loses the second tip most of the time.
+   - **Neither:** use Two Tip Auto and choose "nothing we can use". A second tip is then unlikely with today's pickups (about 3 in 10 matches), and about 7 in 10 once pickups and feeds take 1 s.
 
 ## How it works
 
@@ -55,6 +55,8 @@ Every number is in `auto/AutoConstants.java`, with its unit in the name. Robot s
 | Seconds to get 4 balls from a FLOWER | `EST_FLOWER_PICKUP_SECONDS` |
 | Seconds to feed 4 balls, divided by 4 | `EST_SECONDS_PER_BALL` |
 | Turret always off by the same angle | `TURRET_TRIM_DEGREES` |
+| **From the last ball landing until the HIVE starts to swing**, the slowest you see | `EST_SLOWEST_TIP_START_SECONDS`, plus 0.2 s. If it's too short, the robot thinks a good tip missed and drives past the HIVE while it tips. |
+| The same, but a usual one | `EST_USUAL_TIP_START_SECONDS` |
 | Path times from the log | `EST_SHARE_OF_TOP_SPEED`: lower it if the real times are longer |
 
 `EST_FLOWER_PICKUP_SECONDS` and `EST_SECONDS_PER_BALL` are also how long the robot really waits and feeds. **They are the two numbers that decide whether 3 tips is possible.**

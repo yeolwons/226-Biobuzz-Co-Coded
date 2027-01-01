@@ -20,7 +20,7 @@
 
 1. **Path 1: around or under?** (`FAST_DRIVE_UNDER_HIVE`)
 2. **Can a tip beat PARK?** If we hold the winning balls late, shoot them and maybe miss PARK: 20 points against 5. With today's waits it is worth about 3 points a match, and under 1 with 1 s waits. (`tipBeatsPark`, off now)
-3. **Shoot from the two corners, or from better spots?** Measure first, see below. (`shootFromCorners`, on now)
+3. **Shoot from the two corners, or from better spots?** Measure first, see below. (in `AutoKind.java`: on for Two Tip and Adaptive, off for One Tip)
 
 ## Field size: which theory fits
 
@@ -77,7 +77,7 @@ Around isn't perfectly clear of the spill, but it is in it for 0.1 s instead of 
 ### The partner's balls
 
 - **Where:** in the audience corner, touching the audience wall, in a tight 2 by 2 block with its middle **6 in from the blue wall**. The robot drives straight at the wall for the last 11 in, so anything within about 4 in to either side and 8 in of the wall goes in.
-- **When:** we get there about **13.6 s** in with today's waits, or 11.6 s with 1 s waits. The partner must be out of the corner by **11 s**.
+- **When:** in the Phase 6 tests we get there after about **12 s** with today's waits, or **10 s** with 1 s waits. The partner must be out of the corner by **9 s**.
 - **If they aren't there:** the robot skips them and goes on. But it only knows if something counts the balls. Without the ball counter switch it will shoot at nothing.
 
 ### Shooting spots

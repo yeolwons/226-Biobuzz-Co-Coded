@@ -86,10 +86,10 @@ The right CELL must be up. Shoot 20 from each spot, in groups of 4 (Y). If shots
 | (115.75, 115.75) | far | 90° | |
 
 - [ ] Time 4 balls from the first to the last.
-- [ ] Time a tip. The log shows when the HIVE starts to swing and when it stops.
+- [ ] Time a tip. The log shows when the HIVE starts to swing and when it stops. Put the time from the last ball landing to the start of the swing in `AutoConstants`: the slowest one plus 0.2 s in `EST_SLOWEST_TIP_START_SECONDS`, a usual one in `EST_USUAL_TIP_START_SECONDS`.
 - [ ] Write down the lowest RPM while feeding. A clear dip for every ball could count our balls later.
 
-**Stop if** any spot is under 14 of 20. Fix that spot before running the route. If a corner is much worse than its replacement spot, set `shootFromCorners` to false.
+**Stop if** any spot is under 14 of 20. Fix that spot before running the route. If a corner is much worse than its replacement spot, change `true` to `false` for that auto in `AutoKind.java`.
 
 ## 6. One Tip Auto (30 minutes)
 
@@ -115,7 +115,7 @@ Do all of this with **Two Tip Auto** first. Then repeat it with **Adaptive Auto 
 
 - [ ] Run it without balls at the corner, to watch the driving. Someone keeps a hand on Stop.
 - [ ] Run it with balls, the partner's 4 already in the corner.
-- [ ] Run it with the partner robot dropping them. When is the partner out of the corner? It must be by 11 s.
+- [ ] Run it with the partner robot dropping them. When is the partner out of the corner? It must be by **9 s**.
 - [ ] Run it with the corner **empty**, once with the partner set to "leaves us" and once to "nothing we can use".
 - [ ] Load only 2 balls. It must notice the first tip failed, and fix it.
 - [ ] Hold the robot for 5 seconds on its way. It must carry on, and park.

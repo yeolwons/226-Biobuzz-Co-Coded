@@ -14,7 +14,7 @@ It is our reliable fallback: shoot 4, make sure the HIVE tipped, LEAVE and PARK.
 | Estimated times | FAST start | BACKUP start |
 |---|---|---|
 | Everything goes right | parked at about 7 s | parked at about 7 s |
-| The first 4 aren't enough | parked at about 13 s | parked at about 11 s |
+| The first 4 aren't enough | parked at about 13 s | parked at about 12 s |
 
 So there is plenty of time to spare, even on a slow robot.
 
