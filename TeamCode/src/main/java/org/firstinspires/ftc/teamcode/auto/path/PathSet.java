@@ -158,6 +158,21 @@ public abstract class PathSet {
         return parts.isEmpty() ? null : Paths.path(parts.toArray(new Path[0]));
     }
 
+    /**
+     * How long the arm may stay down after we start to leave a FLOWER. FastPathsTest and PathLibraryTest
+     * check every path with the arm out this long, plus the time it takes to lift.
+     */
+    public static double armHoldSeconds(Place flower, Place to) {
+        if (flower == Place.FAST_FLOWER_SIDE && to == Place.FAST_SHOOT_FAR) return AutoConstants.FLOWER_HOLD_PATH_4_SECONDS;
+
+        boolean pastTheHive = (flower == Place.FAST_FLOWER_AUDIENCE && (to == Place.FAST_GARDEN || to == Place.FAST_SHOOT_LAST))
+                || (flower == Place.FLOWER_AUDIENCE && to == Place.PARTNER_START);
+        boolean shortAndToAWall = (flower == Place.FAST_FLOWER_SIDE && to == Place.FAST_GARDEN)
+                || (flower == Place.FLOWER_SIDE && (to == Place.PARTNER_START || to == Place.GARDEN_START));
+        return pastTheHive || shortAndToAWall ? AutoConstants.FLOWER_HOLD_SHORT_SECONDS
+                : AutoConstants.FLOWER_HOLD_SECONDS;
+    }
+
     /** Just in front of a FLOWER, where we stop to lower the arm. */
     public Pose doorway(Place flower) {
         return along(pose(flower), -AutoConstants.FAST_STRAIGHT_IN_INCHES);

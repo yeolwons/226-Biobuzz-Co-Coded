@@ -9,7 +9,6 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
-import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.plan.Place;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
@@ -25,30 +24,31 @@ import java.util.Map;
  * Drives the robot's outline along every path and checks it against the walls, the HIVE base, the
  * FLOWERS and the other alliance's side. report() writes TeamCode/build/reports/auto-paths.txt.
  *
- * Every check is done for a 141.5 in field and a 144 in one, until we measure ours. The points
- * stay the same; the walls, HIVE and FLOWERS move.
+ * Every check is done for fields from 140.5 to 144 in, until we measure ours.
  */
 public class PathLibraryTest {
-    private static final double CLEARANCE_INCHES = 2;
-    private static final Field[] FIELDS = {new Field(141.5), new Field(144)};
+    private static final Field[] FIELDS = CollisionChecker.FIELDS;
     private final PathLibrary blue = new PathLibrary(true, Field.OURS);
     private final PathLibrary red = new PathLibrary(false, Field.OURS);
 
     /** Driving into a FLOWER the arm is down all the way. Leaving, it is down while we back out. */
-    private static CollisionChecker.Contact contactFor(String name) {
+    private static CollisionChecker.Contact contactFor(String name, Path path) {
         // Our side may touch the far wall at the start and along the GARDEN, and the blue wall along
         // the partner's balls. The checker only allows that while we're parallel to the wall.
         boolean besideWall = name.startsWith("START") || name.contains("GARDEN") || name.contains("PARTNER");
 
         if (name.contains("_APPROACH -> ")) return new CollisionChecker.Contact(999, 999, false);
-        // Backing out is 9 in at the audience FLOWER and 7 in at the side one. Then it lifts until 16 in.
-        if (name.startsWith("FLOWER_AUDIENCE")) return new CollisionChecker.Contact(16, 8.9, besideWall);
-        if (name.startsWith("FLOWER_SIDE")) return new CollisionChecker.Contact(16, 7.2, besideWall);
+        // Backing straight out is 9 in at the audience FLOWER and 7 in at the side one. The arm lifts while driving.
+        if (name.startsWith("FLOWER")) {
+            double armOut = CollisionChecker.armOutInches(path,
+                    PathSet.armHoldSeconds(Place.valueOf(name.split(" -> ")[0]), Place.valueOf(name.split(" -> ")[1])));
+            return new CollisionChecker.Contact(armOut, name.startsWith("FLOWER_AUDIENCE") ? 8.9 : 7.2, besideWall);
+        }
         return new CollisionChecker.Contact(0, 0, besideWall);
     }
 
     private static CollisionChecker.Closest[] check(String name, Path path, boolean blueAlliance, Field field) {
-        return CollisionChecker.check(path, blueAlliance, field, contactFor(name), CollisionChecker.HiveRule.KEEP_OUT);
+        return CollisionChecker.check(path, blueAlliance, field, contactFor(name, path), CollisionChecker.HiveRule.KEEP_OUT);
     }
 
     private static void checkAll(boolean blueAlliance) {
@@ -56,7 +56,7 @@ public class PathLibraryTest {
         for (Field field : FIELDS) {
             for (Map.Entry<String, Path> entry : new PathLibrary(blueAlliance, field).all().entrySet()) {
                 for (CollisionChecker.Closest closest : check(entry.getKey(), entry.getValue(), blueAlliance, field)) {
-                    if (closest.inches < CLEARANCE_INCHES) {
+                    if (closest.inches < CollisionChecker.clearanceInches(field)) {
                         problems.append(String.format(Locale.US, "%n%s, %.1f in field: %s",
                                 entry.getKey(), field.sizeInches, closest));
                     }
@@ -162,7 +162,7 @@ public class PathLibraryTest {
         file.getParentFile().mkdirs();
 
         try (PrintWriter out = new PrintWriter(file)) {
-            out.println("Closest distance in inches, the smaller of a 141.5 in field and a 144 in one.");
+            out.println("Closest distance in inches, the smallest for fields of 140.5, 141, 141.5 and 144 in.");
             out.println("Times are ESTIMATES.\n");
             out.printf("%-46s %6s %6s %6s %6s %6s%n", "path", "sec", "wall", "HIVE", "FLOWER", "side");
             for (Map.Entry<String, Path> entry : blue.all().entrySet()) {

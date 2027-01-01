@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.path;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
+import org.firstinspires.ftc.teamcode.auto.AutoConstants;
 import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 
@@ -66,6 +67,31 @@ class CollisionChecker {
             this.touchingForLast = touchingForLast;
             return this;
         }
+    }
+
+    /** The field sizes our test plan allows, and the smallest gap we accept in each. */
+    static final Field[] FIELDS = {new Field(140.5), new Field(141), new Field(141.5), new Field(144)};
+
+    /** 2 in normally. On a field smaller than our 141.5 in everything is closer together, so 1.5 in. */
+    static double clearanceInches(Field field) {
+        return field.sizeInches < 141.5 ? 1.5 : 2;
+    }
+
+    /**
+     * How far we drive out of a FLOWER before the arm is all the way up, at our top speed and braking late.
+     * The arm gets 20% longer than its measured time.
+     */
+    static double armOutInches(Path path, double holdSeconds) {
+        double[] seconds = PathTimer.secondsAlong(path, 1, 140);
+        double driven = 0;
+        double armUpAt = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < 200 && seconds[i] < armUpAt; i++) {
+            driven += path.get(i / 200.0).distance(path.get((i + 1) / 200.0));
+            if (Double.isInfinite(armUpAt) && driven > AutoConstants.STARTED_MOVING_INCHES) {
+                armUpAt = seconds[i + 1] + holdSeconds + AutoConstants.EST_ARM_SECONDS * AutoConstants.ARM_TIME_MARGIN;
+            }
+        }
+        return driven;
     }
 
     static Closest[] check(Path path, boolean blueAlliance, Field field, Contact contact, HiveRule hiveRule) {

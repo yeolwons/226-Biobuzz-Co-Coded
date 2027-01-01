@@ -12,7 +12,7 @@ Steps 1 to 5 use OpModes in the TeleOp list, group "Test". Steps 6 and 7 are the
 - [ ] Measure its height with the camera on. **Stop if it's over 14 in.** The HIVE leg check used 13.8.
 - [ ] Measure from the robot's center to the far wall, and to the blue wall.
 
-**Stop if** the two field measurements differ by more than 1 in, or the size isn't between 141.5 and 144.
+**Stop if** the two field measurements differ by more than 1 in, or the size isn't between 140.5 and 144 in.
 
 ## 2. HIVE Test with the turret camera (20 minutes)
 

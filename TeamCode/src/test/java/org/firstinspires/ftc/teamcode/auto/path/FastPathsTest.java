@@ -25,8 +25,7 @@ import java.util.Map;
  * and a 144 in field. report() writes TeamCode/build/reports/fast-route.txt.
  */
 public class FastPathsTest {
-    private static final double CLEARANCE_INCHES = 2;
-    private static final Field[] FIELDS = {new Field(141.5), new Field(144)};
+    private static final Field[] FIELDS = CollisionChecker.FIELDS;
     private static final String PATH_1 = PathSet.name(Place.FAST_START, Place.FAST_FLOWER_AUDIENCE);
 
     /** The route in order, with the drawn path each one replaces. */
@@ -44,14 +43,15 @@ public class FastPathsTest {
     }
 
     /** What is meant to touch, and where the arm is. */
-    private static CollisionChecker.Contact contactFor(String name) {
+    private static CollisionChecker.Contact contactFor(String name, Path path) {
         String from = name.split(" -> ")[0];
         String to = name.split(" -> ")[1];
         // Back on the far wall at the start. Nose and side on the walls in the two corners.
         boolean besideWall = name.contains("START") || name.contains("CORNER") || name.contains("GARDEN");
 
         CollisionChecker.Contact contact = isFlower(from)
-                ? new CollisionChecker.Contact(30, 8.7, besideWall) // backs straight out, then lifts while driving
+                ? new CollisionChecker.Contact(CollisionChecker.armOutInches(path, // it lifts while driving
+                        PathSet.armHoldSeconds(Place.valueOf(from), Place.valueOf(to))), 8.7, besideWall)
                 : new CollisionChecker.Contact(0, 0, besideWall);
         // Coming in, the arm goes down for the last part. The last 9 in are straight into the FLOWER.
         double armFrom = name.equals(PATH_1) ? AutoConstants.PATH_1_ARM_DOWN_FROM_INCHES : AutoConstants.ARM_DOWN_FROM_INCHES;
@@ -59,7 +59,7 @@ public class FastPathsTest {
     }
 
     private static CollisionChecker.Closest[] check(String name, Path path, boolean blue, Field field, boolean underHive) {
-        return CollisionChecker.check(path, blue, field, contactFor(name), underHive && name.equals(PATH_1)
+        return CollisionChecker.check(path, blue, field, contactFor(name, path), underHive && name.equals(PATH_1)
                 ? CollisionChecker.HiveRule.DRIVE_UNDER : CollisionChecker.HiveRule.KEEP_OUT);
     }
 
@@ -72,7 +72,7 @@ public class FastPathsTest {
                     for (Map.Entry<String, Path> entry : new FastPaths(blue, field, underHive).all().entrySet()) {
                         for (CollisionChecker.Closest closest
                                 : check(entry.getKey(), entry.getValue(), blue, field, underHive)) {
-                            if (closest.inches < CLEARANCE_INCHES) {
+                            if (closest.inches < CollisionChecker.clearanceInches(field)) {
                                 problems.append(String.format(Locale.US, "%n%s, %s, %.1f in field: %s", entry.getKey(),
                                         blue ? "blue" : "red", field.sizeInches, closest));
                             }
@@ -175,7 +175,7 @@ public class FastPathsTest {
         File file = new File("build/reports/fast-route.txt");
         file.getParentFile().mkdirs();
         try (PrintWriter out = new PrintWriter(file)) {
-            out.println("Smallest gap in inches over both field sizes. Times are ESTIMATES.\n");
+            out.println("Smallest gap in inches over field sizes 140.5, 141, 141.5 and 144. Times are ESTIMATES.\n");
             beforeAndAfter(out);
             shootingSpots(out);
             spill(out);
@@ -200,7 +200,7 @@ public class FastPathsTest {
 
             CollisionChecker.Closest worst = null;
             for (CollisionChecker.Closest closest : CollisionChecker.check(drawn, true, new Field(141.5),
-                    contactFor(step[1]), CollisionChecker.HiveRule.DRIVE_UNDER)) {
+                    contactFor(step[1], drawn), CollisionChecker.HiveRule.DRIVE_UNDER)) {
                 if (worst == null || closest.inches < worst.inches) worst = closest;
             }
             out.printf(Locale.US, "  %s  before %.2f s, %s%n          after  %.2f s, %s%n", step[0],

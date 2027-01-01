@@ -72,6 +72,8 @@ public class AutoExecutor {
     private double armMovedAt = Double.NEGATIVE_INFINITY;
     private Pose pickupPose; // where we last picked up. null once we've left
     private Source pickupSource; // and what
+    private double leftPickupAt; // when we started to drive away from it. NaN = not yet
+    private boolean onBackupPath;
     private double waitToDriveUntil = 0;
 
     // Shooting
@@ -106,6 +108,7 @@ public class AutoExecutor {
     public void startWithArmDown(Place flower) {
         armFlower = flower;
         armDown = true;
+        pickedUpHere(flower == settings.route.from(Source.FLOWER_AUDIENCE) ? Source.FLOWER_AUDIENCE : Source.FLOWER_SIDE);
     }
 
     /** @param secondsSinceStart since AUTO started */
@@ -248,6 +251,7 @@ public class AutoExecutor {
         }
 
         driveName = from + " to " + next;
+        onBackupPath = path == null;
         if (path == null) {
             // We aren't where we should be. Back out of a FLOWER first if we might still be in one.
             driveName = "backup path to " + next;
@@ -312,8 +316,7 @@ public class AutoExecutor {
 
         switch (task.task) {
             case COLLECT:
-                pickupPose = robot.pose();
-                pickupSource = task.source;
+                pickedUpHere(task.source);
                 boolean row = settings.route.to(task.source) != goingTo;
                 if (row) { // the balls are in a line, so drive along it
                     startDrive(settings.route.to(task.source), Step.DRIVE);
@@ -391,6 +394,23 @@ public class AutoExecutor {
         goTo(Step.DECIDE);
     }
 
+    private void pickedUpHere(Source source) {
+        pickupPose = robot.pose();
+        pickupSource = source;
+        leftPickupAt = Double.NaN;
+    }
+
+    /** After a pickup, the intake keeps running for a bit so no balls fall out. Is that over? */
+    private boolean isPickupOver(Pose pose) {
+        double moved = pose.distance(pickupPose);
+        if (!pickupSource.isFlower()) return moved > AutoConstants.INTAKE_OFF_AFTER_INCHES;
+
+        if (Double.isNaN(leftPickupAt) && moved > AutoConstants.STARTED_MOVING_INCHES) leftPickupAt = now;
+        boolean heldLongEnough = now - leftPickupAt
+                >= PathSet.armHoldSeconds(settings.route.from(pickupSource), goingTo); // false for NaN
+        return heldLongEnough && moved > AutoConstants.FAST_ARM_UP_AFTER_INCHES;
+    }
+
     private void updateArmAndIntake() {
         Pose pose = robot.pose();
         boolean collecting = task != null && task.task == Decision.Task.COLLECT;
@@ -404,18 +424,17 @@ public class AutoExecutor {
             lowerArmFor(goingTo);
         }
 
-        // Lift it once we're leaving and it's clear of the FLOWER, also when we gave up on the way in.
+        if (pickupPose != null && step != Step.PICK_UP && isPickupOver(pose)) pickupPose = null;
+
+        // Leaving a FLOWER: hold the arm down for a moment, so no balls fall out. Lift it while driving. To
+        // park, or when something went wrong, lift it as soon as it's clear of the FLOWER.
+        boolean parking = task != null && task.task == Decision.Task.PARK;
+        boolean holdingBalls = pickupPose != null && pickupSource.isFlower() && !parking && !onBackupPath;
         boolean usingArm = busyAtSource && settings.route.from(task.source) == armFlower;
-        if (armDown && !usingArm
+        if (armDown && !usingArm && !holdingBalls
                 && pose.distance(paths.pose(armFlower)) > AutoConstants.FAST_ARM_UP_AFTER_INCHES) {
             setArm(false);
             armFlower = null;
-        }
-
-        // Keep the intake running a bit longer, so the last ball doesn't fall out.
-        if (pickupPose != null && step != Step.PICK_UP
-                && pose.distance(pickupPose) > AutoConstants.INTAKE_OFF_AFTER_INCHES) {
-            pickupPose = null;
         }
 
         boolean alongRow = busyAtSource && goingTo == settings.route.to(task.source)

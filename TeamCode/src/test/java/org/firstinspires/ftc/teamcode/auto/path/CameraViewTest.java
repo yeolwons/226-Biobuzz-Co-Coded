@@ -11,7 +11,7 @@ import org.junit.Test;
 
 /** What the turret camera sees from each part of the field. MatchSimulator relies on these. */
 public class CameraViewTest {
-    private static final Field[] FIELDS = {new Field(141.5), new Field(144)};
+    private static final Field[] FIELDS = CollisionChecker.FIELDS;
 
     /** True if it sees 2 or more tags with the robot facing any way. */
     private static boolean sees(double x, double y, HiveCell aimAt, HiveCell raised, Field field) {

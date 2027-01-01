@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.auto.Field;
 import org.firstinspires.ftc.teamcode.auto.path.PathSet;
 import org.firstinspires.ftc.teamcode.auto.plan.PlannerSettings;
 import org.firstinspires.ftc.teamcode.auto.plan.Route;
+import org.firstinspires.ftc.teamcode.auto.plan.Source;
 import org.firstinspires.ftc.teamcode.auto.plan.TravelTimes;
 
 import java.util.ArrayList;
@@ -62,6 +63,7 @@ class Match {
         while (robot.now < AutoConstants.AUTO_SECONDS + 3) {
             robot.step();
             if (robot.now >= startDelaySeconds) executor.update(robot.now);
+            watchTheArm();
             if (robot.now >= AutoConstants.AUTO_SECONDS) {
                 if (robot.anythingOn()) fail("still running after AUTO (G403)\n" + this);
             }
@@ -70,6 +72,33 @@ class Match {
         assertTrue("" + this, robot.problems.isEmpty());
         assertEquals("shot while we could see it moving\n" + this, 0, robot.shotsWhileSeenSwinging);
         return this;
+    }
+
+    /** How long the arm stayed down after each FLOWER, once the robot started to move. */
+    final List<Double> holds = new ArrayList<>();
+    private Pose armDownAt;
+    private double movedAt = Double.NaN;
+    private boolean sawTheEnd = false;
+
+    private void watchTheArm() {
+        boolean atFlower = robot.pose().distance(paths.pose(settings.route.from(Source.FLOWER_AUDIENCE))) < 1
+                || robot.pose().distance(paths.pose(settings.route.from(Source.FLOWER_SIDE))) < 1;
+        if (robot.armWantedDown() && atFlower) {
+            armDownAt = robot.pose();
+            movedAt = Double.NaN;
+        } else if (armDownAt != null && Double.isNaN(movedAt)) {
+            movedAt = robot.now;
+        }
+        if (armDownAt != null && !robot.armWantedDown()) {
+            holds.add(robot.now - movedAt);
+            armDownAt = null;
+        } else if (armDownAt != null && !Double.isNaN(movedAt) && robot.pose().distance(armDownAt) > 1.5) {
+            assertTrue("the intake stopped before the arm went up\n" + this, robot.intakeOn());
+        }
+        if (!sawTheEnd && executor.getStep() == AutoExecutor.Step.FINISHED) {
+            sawTheEnd = true;
+            if (parked()) assertTrue("parked with the arm not all the way up\n" + this, robot.armIsUp());
+        }
     }
 
     /** TIP, LEAVE and PARK. */

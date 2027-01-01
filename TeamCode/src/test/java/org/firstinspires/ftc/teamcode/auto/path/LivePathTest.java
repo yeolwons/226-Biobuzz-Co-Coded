@@ -27,7 +27,7 @@ public class LivePathTest {
     public void backupPathsHitNothingFromAnywhereOnTheRoute() {
         StringBuilder problems = new StringBuilder();
         int checked = 0;
-        for (Field field : new Field[]{new Field(141.5), new Field(144)}) {
+        for (Field field : CollisionChecker.FIELDS) {
             PathSet paths = PathSet.forRoute(Route.FAST, true, field);
             for (Map.Entry<String, Path> entry : paths.all().entrySet()) {
                 String[] ends = entry.getKey().split(" -> ");
@@ -44,7 +44,7 @@ public class LivePathTest {
                         checked++;
                         // Near a wall or FLOWER to begin with, we may be closer. It must not get worse.
                         CollisionChecker.Contact contact = new CollisionChecker.Contact(
-                                flower != null ? 30 : 0, flower != null ? 10 : 4, true)
+                                flower != null ? 36 : 0, flower != null ? 10 : 4, true)
                                 .atTheEnd(toFlower ? 13 : 0, to.needsStraightApproach() ? 13 : 0);
                         for (CollisionChecker.Closest closest : CollisionChecker.check(
                                 path, true, field, contact, CollisionChecker.HiveRule.KEEP_OUT)) {
@@ -64,7 +64,7 @@ public class LivePathTest {
     /** Something pushed us off our path, toward the HIVE. */
     @Test
     public void findsAWayOutFromRightBesideTheHive() {
-        for (Field field : new Field[]{new Field(141.5), new Field(144)}) {
+        for (Field field : CollisionChecker.FIELDS) {
             PathSet paths = PathSet.forRoute(Route.FAST, true, field);
             for (double degrees = 0; degrees < 360; degrees += 30) {
                 for (double y = -36; y <= 36; y += 9) {

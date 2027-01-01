@@ -137,6 +137,29 @@ public class AutoExecutorTest {
         assertTrue("" + match, match.parked());
     }
 
+    /** So no balls fall out. Path 2 holds for 1.0 s. Path 4 can only hold for 0.65 s. */
+    @Test
+    public void holdsTheArmDownWhileDrivingAwayFromAFlower() {
+        for (boolean blue : new boolean[]{true, false}) {
+            Match match = new Match(blue, Route.FAST, 1).kind(AutoKind.ADAPTIVE).oneSecondWaits().run();
+            assertEquals("" + match, 2, match.holds.size());
+            assertEquals("leaving the audience FLOWER", AutoConstants.FLOWER_HOLD_SECONDS, match.holds.get(0), 0.05);
+            assertEquals("leaving the side FLOWER", AutoConstants.FLOWER_HOLD_PATH_4_SECONDS, match.holds.get(1), 0.05);
+        }
+    }
+
+    /** It lifts the arm as soon as it's clear when it has to park. Match.run() checks it's up at the end. */
+    @Test
+    public void theArmIsUpBeforeParkingStraightFromAFlower() {
+        for (Route route : Route.values()) {
+            for (double startLate = 0; startLate < 22; startLate += 0.5) {
+                Match match = new Match(true, route, 1).oneSecondWaits();
+                match.startDelaySeconds = startLate;
+                match.run();
+            }
+        }
+    }
+
     /** Found in the Phase 4 review: the arm was still moving when a fast robot reached the FLOWER. */
     @Test
     public void theArmIsDownInTimeEvenAtTopSpeed() {

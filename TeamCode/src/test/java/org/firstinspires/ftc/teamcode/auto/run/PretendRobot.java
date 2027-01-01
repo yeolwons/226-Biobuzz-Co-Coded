@@ -93,6 +93,7 @@ class PretendRobot implements AutoRobot {
     private double nextBallAt = Double.POSITIVE_INFINITY;
     private double armPosition = 0; // 0 = up, 1 = down
     private boolean armWanted = false;
+    private Path loweredOnPath; // the path we were on when the arm went down
     private double pickupTime = 0;
 
     private double rpm = 0;
@@ -200,7 +201,8 @@ class PretendRobot implements AutoRobot {
         double degreesTurned = Math.toDegrees(Math.IEEEremainder(pose.heading() - lastHeading, 2 * Math.PI));
         double leftToTurn = path == null ? 0
                 : Math.toDegrees(Math.IEEEremainder(path.endPose().heading() - pose.heading(), 2 * Math.PI));
-        if (armWanted && Math.abs(degreesTurned) / STEP_SECONDS > 20 && Math.abs(leftToTurn) > 3) {
+        // On the way in, never lower the arm before the turn is done. On the way out it may still be down.
+        if (armWanted && path == loweredOnPath && path != null && Math.abs(degreesTurned) / STEP_SECONDS > 20 && Math.abs(leftToTurn) > 3) {
             problem("turning with the arm down");
         }
         lastHeading = pose.heading();
@@ -298,6 +300,18 @@ class PretendRobot implements AutoRobot {
         tracker.update(now, frame, 0.05, tags, turretSpeed);
     }
 
+    boolean armIsUp() {
+        return armPosition == 0;
+    }
+
+    boolean armWantedDown() {
+        return armWanted;
+    }
+
+    boolean intakeOn() {
+        return intake > 0;
+    }
+
     double turretNow() {
         return turret;
     }
@@ -362,6 +376,7 @@ class PretendRobot implements AutoRobot {
 
     @Override
     public void setArmDown(boolean down) {
+        if (down && !armWanted) loweredOnPath = path;
         armWanted = down;
     }
 

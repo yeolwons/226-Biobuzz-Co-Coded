@@ -48,7 +48,8 @@ public class AutoConstants {
     public static final double RETRY_DRIVE_SECONDS = 1;
     // Run the intake only near the balls we want, so it doesn't pick up a 5th one on the way (G407).
     public static final double INTAKE_ON_WITHIN_INCHES = 24;
-    public static final double INTAKE_OFF_AFTER_INCHES = 10;
+    public static final double INTAKE_OFF_AFTER_INCHES = 10; // after a FLOWER it's FLOWER_HOLD_SECONDS
+    public static final double STARTED_MOVING_INCHES = 1;
     // Switch everything off this long before AUTO ends (G403).
     public static final double STOP_BEFORE_END_SECONDS = 0.1;
 
@@ -150,7 +151,15 @@ public class AutoConstants {
     // The last part into a FLOWER is this long and straight. If the arm needs longer than the drive
     // gives it, the robot stops here until it's down.
     public static final double FAST_STRAIGHT_IN_INCHES = 9;
-    // Leaving a FLOWER, back out this far before lifting the arm.
+    // Leaving a FLOWER: keep the arm down and the intake running this long after the robot starts to move, so
+    // no balls fall out. The robot keeps driving. Then the arm needs EST_ARM_SECONDS to go up.
+    public static final double FLOWER_HOLD_SECONDS = 1.0;
+    // The longest safe times where 1.0 s is too long. They keep the arm 2 in away from everything.
+    // Path 4, side FLOWER to the far shooting spot: with 1.0 s the arm ends up 1.8 in from the wall.
+    public static final double FLOWER_HOLD_PATH_4_SECONDS = 0.65;
+    // Six rarely used paths, see PathSet.armHoldSeconds(). On some of them 1.0 s would hit a leg of the HIVE.
+    public static final double FLOWER_HOLD_SHORT_SECONDS = 0.6;
+    // Never lift the arm before we've backed out this far.
     // TODO: check on the robot that it lifts without catching the FLOWER.
     public static final double FAST_ARM_UP_AFTER_INCHES = 6.5;
     // The arm reaches 15.9 in, and the FLOWER starts about 5 in from the wall, so it must be all the way
@@ -215,7 +224,8 @@ public class AutoConstants {
     public static final double EST_PATH_DETOUR = 1.1; // real paths are longer than straight lines
     public static final double EST_FLOWER_PICKUP_SECONDS = 2.0; // the wait ThreeTipAuto uses today
     public static final double EST_ROW_PICKUP_SECONDS = 0.3; // after driving into a group of balls
-    public static final double EST_ARM_SECONDS = 0.5; // flower arm, all the way up or down
+    // GIVEN BY THE TEAM on 2027-01-01: the flower arm takes 0.5 s to go down and 0.5 s to go up.
+    public static final double EST_ARM_SECONDS = 0.5;
     public static final double EST_READY_TO_SHOOT_SECONDS = 0.5; // settle and aim
     public static final double EST_FIRST_SPIN_UP_SECONDS = 1.5; // extra before the first shot
     public static final double EST_BALL_FLIGHT_SECONDS = 0.6;
