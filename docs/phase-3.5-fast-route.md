@@ -99,7 +99,7 @@ The two replacement spots are built. Using both costs about 2.4 s, which is enou
 
 ## Which route is better?
 
-Average tips over 1,000 random matches, and how many got 3. The random matches also vary the timing, how full a CELL must be, and whether balls are missing. Tip time and arm time (0.5 s, a guess) are included. The new route lowers the arm while driving in, but never while turning.
+Average tips over 1,000 random matches, and how many got 3. The random matches also vary the timing, how full a CELL must be, and whether balls are missing. Tip time and arm time (0.5 s, a guess) are included. The new route lowers the arm while driving on Path 1, which never turns. It stops to lower it at the side FLOWER.
 
 | Accuracy | Old route, today's waits | New route, today's waits | Old route, 1 s waits | New route, 1 s waits |
 |---|---|---|---|---|

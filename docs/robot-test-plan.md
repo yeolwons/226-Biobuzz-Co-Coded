@@ -40,14 +40,14 @@ OpMode: **Turret Aim Test**. The wheels are never powered. Push the robot by han
 
 ## 3b. Path 1 at low speed (20 minutes)
 
-OpMode: **Route Step Test**, path 1. **The robot drives by itself.** B stops it. The shooter stays off.
+OpMode: **Route Step Test**, path 1. **The robot drives by itself.** B stops everything. The shooter and turret stay off.
 
-- [ ] Time the arm first, down and up. Put the slower one in `EST_ARM_SECONDS`. **If the real arm is slower than that number, it hits the FLOWER.**
+- [ ] Time the arm first, down and up. Put the slower one in `EST_ARM_SECONDS`. **If the real arm is slower than that number, it hits the FLOWER.** Time it with a low battery too.
 - [ ] No balls, 30% speed. Run it 3 times.
 - [ ] Measure the smallest gap to the HIVE bar. Expect about 2 in.
 - [ ] Check where it stops at the audience FLOWER: within 1 in, every time.
 - [ ] Is the arm fully down at least 6 in before the FLOWER?
-- [ ] Go up to 60%, then 100%.
+- [ ] Go up to 60%, then 100%. **Watch the arm at each speed.** It has the least time at 100%.
 - [ ] Only if you chose to drive under the HIVE: repeat all of it, and watch the **top** of the robot next to the leaning legs.
 
 **Stop if** the gap is under 1 in, it touches the HIVE at any speed, or it stops more than 2 in off.
@@ -56,7 +56,9 @@ OpMode: **Route Step Test**, path 1. **The robot drives by itself.** B stops it.
 
 OpMode: **Route Step Test**, paths 2 to 6. The Driver Station shows where to put the robot. Same speeds as step 3b.
 
-- [ ] Leaving a FLOWER: does the arm lift without catching it? Path 2 and path 4 start with the arm up, so run path 1 or 3 first and watch it by hand.
+Paths 2 and 4 start in a FLOWER with the arm **down**. Run path 1 before path 2, and path 3 before path 4, and don't move the robot in between.
+
+- [ ] Leaving a FLOWER: does the arm lift without catching it?
 
 - [ ] Path 2: backs **straight** out of the FLOWER. Put 4 balls in the corner. How many of 4 go in, 5 tries?
 - [ ] Path 3: finished turning before the side FLOWER. Doesn't scrape the blue wall as it leaves.

@@ -42,33 +42,49 @@ While it drives, the turret and shooter already get ready for the next shot.
 | Under the HIVE with no safe way out | Stays there instead of driving into a leg |
 | The HIVE is moving, or tips while feeding | Stops feeding and asks the planner again |
 | Limelight missing or unplugged | Goes by shots fired and time |
-| 29.9 s | Everything off |
+| The nose reaches a wall just before the path ends | Counts as arrived after 0.2 s |
+| Blocked while the intake was already running | Assumes it got the balls and goes to shoot, so it never holds more than 4 |
+| 29.9 s, or B in a test | Everything off, turret too, and it stays off |
 
 ## How it was tested
 
-A pretend robot with a turret speed, spin-up, arm time, camera view and tipping HIVE runs the **real** executor, planner and tip tracker. 136 laptop tests pass, including:
+A pretend robot with a turret speed, spin-up, arm time, camera view and tipping HIVE runs the **real** executor, planner and tip tracker. 139 laptop tests pass, including:
 
 - A perfect run gets 2 tips and parks with today's waits, and 3 tips with 1 s waits.
 - Red does exactly the same as blue.
 - A broken shooter, a stuck turret, a slow arm, no camera, missing balls, a robot blocked for 1 s, 4 s and for good.
-- 400 matches with random trouble. All of them end switched off, and at least 90% park.
+- The arm is down in time at our top speed, braking as late and hard as Pedro does.
+- 400 matches with random trouble and random speeds. All of them end switched off, and at least 90% park.
 
 **The turret speed (300° per second) and spin-up are my guesses**, so times on the robot will differ.
 
 ## What changed from before
 
-- **The arm:** at the side FLOWER the drive in is too short to lower the arm on the way, so the robot stops for it. That costs 0.6 s.
+- **The arm:** on Path 1 it starts going down 58 in before the FLOWER, so the robot doesn't have to stop. Path 1 never turns and has open floor ahead. Before every other FLOWER the robot stops 9 in away and waits for the arm. At the side FLOWER that costs 0.6 s.
 - **Ball limit:** nothing counts balls yet, so the planner never goes to a source with more balls than we have room for (G407).
 - **Shot distance:** measured the same way TeleOp does it, because our RPM line was tuned that way.
 - **The turret aims from its own axis**, 2.67 in behind the robot's center. TeleOp aims from the robot's center. The idea is also in the `yeolwons` branch (`ShotCalculator`). I wrote it new, and didn't change TeleOp.
 
 ## Things to know
 
-- **`EST_ARM_SECONDS` must be measured before Route Step Test.** The code trusts it. If the real arm is slower, it hits the FLOWER.
-- **The arm lifts while the robot starts to turn** after backing 7 in out of a FLOWER. Your brief says to retract before turning. Waiting for it would cost about 0.5 s at each FLOWER. Paths stay 2 in clear even with the arm still out.
-- **Without a ball counter** the robot believes every pickup got 4. It finds out only when the HIVE doesn't tip.
+- **`EST_ARM_SECONDS` must be measured before Route Step Test.** The code trusts it, with a 20% margin. If the real arm is slower than that, it hits the FLOWER.
+- **The arm lifts while the robot starts to turn** after backing 6.5 in out of a FLOWER. Your brief says to retract before turning. Waiting for it would cost about 0.5 s at each FLOWER. Paths stay 2 in clear even with the arm still out.
+- **Without a ball counter** the robot believes every pickup got 4. It finds out only when the HIVE doesn't tip. When it isn't sure, it assumes it holds more, not fewer, because of the 4-ball limit.
+- **Turn the turret back to straight ahead before every Init or test.** Its zero is wherever it points then. After a wrong zero it can run into its hard stop.
 - **The match log file** (section 11 of the brief) comes with the auto in Phase 5. For now the decisions and times go to the Driver Station.
 
 ## Numbers I chose
 
 These are first guesses, all in `AutoConstants.java` under "AutoExecutor": how still the robot must be to shoot (3 in/s), the loose limits (300 RPM, 4°), blocked (1 in in 1 s), the number of tries, and when the intake turns on (24 in before the balls) and off (10 in after).
+
+## Fixed after the review
+
+The read-only reviewer compared my pretend robot with how Pedro really drives, and found problems my tests had hidden. All are fixed, each with a test:
+
+- **At full speed the arm wasn't down in time** at the audience FLOWER. Pedro brakes much later than I had assumed.
+- **B and the end of auto left the turret powered.**
+- **Route Step Test turned the turret**, so the next run started with a wrong zero and could have hit the hard stop.
+- After an interrupted feed it could pick up a 5th ball.
+- Paths 2 and 4 in Route Step Test lifted the arm while it was still in the FLOWER.
+- Backup paths didn't stop for a slow arm.
+- Each corner could cost an extra second if the nose touched the wall early.
