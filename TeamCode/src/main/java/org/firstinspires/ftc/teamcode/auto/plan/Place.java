@@ -26,21 +26,21 @@ public enum Place {
     FAST_SHOOT_AUDIENCE(From.CENTER, 41, From.CENTER, -45, 270),
     FAST_SHOOT_LAST(From.CENTER, 45, From.CENTER, 45, 90),
 
-    // ----- Backup route. Mostly the spots ThreeTipAuto drives to (PedroPaths). -----
-    START(101, 135, 0),
-    GARDEN_START(101, 135, 0),
-    GARDEN_END(130, 135, 0),
+    // ----- Backup route. Mostly the spots ThreeTipAuto drives to (PedroPaths), on a 141.5 in field. -----
+    START(From.CENTER, 30.25, From.FAR_WALL, 6.5, 0),
+    GARDEN_START(From.CENTER, 30.25, From.FAR_WALL, 6.5, 0),
+    GARDEN_END(From.FAR_WALL, 11.5, From.FAR_WALL, 6.5, 0),
     /** Lined up with the FLOWER, far enough back to lower the arm. */
-    FLOWER_AUDIENCE_APPROACH(94, 24, 270),
-    FLOWER_AUDIENCE(94, 15, 270),
-    FLOWER_SIDE_APPROACH(118.5, 93, 0),
-    FLOWER_SIDE(125.5, 93, 0),
-    PARTNER_START(135, 77, 270),
-    PARTNER_END(135, 67, 270),
+    FLOWER_AUDIENCE_APPROACH(From.CENTER, 23.25, From.ZERO, 24, 270),
+    FLOWER_AUDIENCE(From.CENTER, 23.25, From.ZERO, 15, 270),
+    FLOWER_SIDE_APPROACH(From.FAR_WALL, 23, From.CENTER, 22.25, 0),
+    FLOWER_SIDE(From.FAR_WALL, 16, From.CENTER, 22.25, 0),
+    PARTNER_START(From.FAR_WALL, 6.5, From.CENTER, 6.25, 270),
+    PARTNER_END(From.FAR_WALL, 6.5, From.CENTER, -3.75, 270),
     // Both shooting spots face the HIVE. ThreeTipAuto uses 270 at both.
-    SHOOT_FAR(108.5, 121.5, 235),
-    SHOOT_AUDIENCE(108.5, 23, 125),
-    PARK(131.5, 46, 270);
+    SHOOT_FAR(From.CENTER, 37.75, From.CENTER, 50.75, 235),
+    SHOOT_AUDIENCE(From.CENTER, 37.75, From.CENTER, -47.75, 125),
+    PARK(From.FAR_WALL, 10, From.CENTER, -24.75, 270);
 
     private enum From { ZERO, CENTER, FAR_WALL }
 
@@ -53,10 +53,6 @@ public enum Place {
     public final double blueX;
     public final double blueY;
     public final double blueHeadingDegrees;
-
-    Place(double blueX, double blueY, double blueHeadingDegrees) {
-        this(From.ZERO, blueX, From.ZERO, blueY, blueHeadingDegrees);
-    }
 
     Place(From xFrom, double xInches, From yFrom, double yInches, double blueHeadingDegrees) {
         this.xFrom = xFrom;

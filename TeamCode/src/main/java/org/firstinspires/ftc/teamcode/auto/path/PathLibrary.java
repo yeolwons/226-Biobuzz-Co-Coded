@@ -32,54 +32,60 @@ public class PathLibrary extends PathSet {
 
         // ----- Past the HIVE, looking at it -----
         // The two numbers say which part of the curve faces the HIVE (0 = start, 1 = end).
-        // The at() points pull the curve toward them, to keep it away from the HIVE.
-        look(GARDEN_END, SHOOT_AUDIENCE, 0.32, 0.75, at(114, 104), at(120, 48));
-        look(GARDEN_END, FLOWER_AUDIENCE_APPROACH, 0.32, 0.60, at(112, 104), at(130, 34));
-        look(START, SHOOT_AUDIENCE, 0.30, 0.75, at(122, 112), at(122, 45));
-        look(START, FLOWER_AUDIENCE_APPROACH, 0.30, 0.60, at(122, 112), at(130, 32));
-        look(SHOOT_FAR, SHOOT_AUDIENCE, 0.20, 0.75, at(118, 95), at(118, 50));
-        look(SHOOT_FAR, FLOWER_AUDIENCE_APPROACH, 0.20, 0.60, at(120, 92), at(126, 34));
-        look(SHOOT_AUDIENCE, SHOOT_FAR, 0.25, 0.80, at(118, 50), at(118, 95));
-        look(SHOOT_AUDIENCE, FLOWER_SIDE_APPROACH, 0.25, 0.60, at(121, 55));
-        look(FLOWER_AUDIENCE, SHOOT_FAR, 0.35, 0.80, at(97, 31), at(138, 36), at(118, 95));
-        look(FLOWER_AUDIENCE, FLOWER_SIDE_APPROACH, 0.35, 0.65, at(97, 31), at(134, 40), at(120, 75));
-        look(FLOWER_SIDE, SHOOT_AUDIENCE, 0.35, 0.75, at(112, 93), at(119, 50));
-        look(FLOWER_AUDIENCE, PARTNER_START, 0.40, 0.66, at(97, 31), at(122, 34), at(118, 74));
-        look(SHOOT_AUDIENCE, PARTNER_START, 0.20, 0.60, at(122, 34), at(116, 74));
-        look(PARTNER_END, SHOOT_AUDIENCE, 0.40, 0.80, at(122, 72), at(120, 44));
-        look(FLOWER_SIDE, FLOWER_AUDIENCE_APPROACH, 0.35, 0.65, at(112, 93), at(136, 46), at(100, 40));
-        look(FLOWER_AUDIENCE, GARDEN_START, 0.35, 0.75, at(97, 31), at(142, 40), at(112, 112));
-        look(SHOOT_AUDIENCE, GARDEN_START, 0.25, 0.75, at(122, 50), at(120, 105));
-        look(PARTNER_END, FLOWER_AUDIENCE_APPROACH, 0.35, 0.60, at(122, 72), at(118, 34));
+        // The near() points pull the curve toward them, to keep it away from the HIVE.
+        look(GARDEN_END, SHOOT_AUDIENCE, 0.32, 0.75, near(114, 104), near(120, 48));
+        look(GARDEN_END, FLOWER_AUDIENCE_APPROACH, 0.32, 0.60, near(112, 104), near(130, 34));
+        look(START, SHOOT_AUDIENCE, 0.30, 0.75, near(122, 112), near(122, 45));
+        look(START, FLOWER_AUDIENCE_APPROACH, 0.30, 0.60, near(122, 112), near(130, 32));
+        look(SHOOT_FAR, SHOOT_AUDIENCE, 0.20, 0.75, near(118, 95), near(118, 50));
+        look(SHOOT_FAR, FLOWER_AUDIENCE_APPROACH, 0.20, 0.60, near(120, 92), near(126, 34));
+        look(SHOOT_AUDIENCE, SHOOT_FAR, 0.25, 0.80, near(118, 50), near(118, 95));
+        look(SHOOT_AUDIENCE, FLOWER_SIDE_APPROACH, 0.25, 0.60, near(121, 55));
+        look(FLOWER_AUDIENCE, SHOOT_FAR, 0.35, 0.80, near(97, 31), near(138, 36), near(118, 95));
+        look(FLOWER_AUDIENCE, FLOWER_SIDE_APPROACH, 0.35, 0.65, near(97, 31), near(134, 40), near(120, 75));
+        look(FLOWER_SIDE, SHOOT_AUDIENCE, 0.35, 0.75, near(112, 93), near(119, 50));
+        look(FLOWER_AUDIENCE, PARTNER_START, 0.40, 0.66, near(97, 31), near(122, 34), near(118, 74));
+        look(SHOOT_AUDIENCE, PARTNER_START, 0.20, 0.60, near(122, 34), near(116, 74));
+        look(PARTNER_END, SHOOT_AUDIENCE, 0.40, 0.80, near(122, 72), near(120, 44));
+        look(FLOWER_SIDE, FLOWER_AUDIENCE_APPROACH, 0.35, 0.65, near(112, 93), near(136, 46), near(100, 40));
+        look(FLOWER_AUDIENCE, GARDEN_START, 0.35, 0.75, near(97, 31), near(142, 40), near(112, 112));
+        look(SHOOT_AUDIENCE, GARDEN_START, 0.25, 0.75, near(122, 50), near(120, 105));
+        look(PARTNER_END, FLOWER_AUDIENCE_APPROACH, 0.35, 0.60, near(122, 72), near(118, 34));
 
         // ----- Not past the HIVE -----
-        curve(START, FLOWER_SIDE_APPROACH, at(101, 105));
-        curve(START, PARTNER_START, at(104, 112), at(116, 82));
-        curve(GARDEN_END, SHOOT_FAR, at(127, 122));
+        curve(START, FLOWER_SIDE_APPROACH, near(101, 105));
+        curve(START, PARTNER_START, near(104, 112), near(116, 82));
+        curve(GARDEN_END, SHOOT_FAR, near(127, 122));
         curve(GARDEN_END, FLOWER_SIDE_APPROACH);
-        curve(GARDEN_END, PARTNER_START, at(112, 108), at(114, 82));
-        curve(FLOWER_SIDE, SHOOT_FAR, at(112, 93));
-        curve(FLOWER_SIDE, PARTNER_START, at(112, 93), at(116, 78));
-        curve(PARTNER_END, SHOOT_FAR, at(118, 78));
-        curve(PARTNER_END, FLOWER_SIDE_APPROACH, at(122, 72), at(110, 88));
-        curve(SHOOT_FAR, GARDEN_START, at(100, 126));
-        curve(FLOWER_SIDE, GARDEN_START, at(112, 93), at(101, 112));
-        curve(PARTNER_END, GARDEN_START, at(116, 90), at(101, 112));
+        curve(GARDEN_END, PARTNER_START, near(112, 108), near(114, 82));
+        curve(FLOWER_SIDE, SHOOT_FAR, near(112, 93));
+        curve(FLOWER_SIDE, PARTNER_START, near(112, 93), near(116, 78));
+        curve(PARTNER_END, SHOOT_FAR, near(118, 78));
+        curve(PARTNER_END, FLOWER_SIDE_APPROACH, near(122, 72), near(110, 88));
+        curve(SHOOT_FAR, GARDEN_START, near(100, 126));
+        curve(FLOWER_SIDE, GARDEN_START, near(112, 93), near(101, 112));
+        curve(PARTNER_END, GARDEN_START, near(116, 90), near(101, 112));
         curve(SHOOT_FAR, FLOWER_SIDE_APPROACH);
-        curve(SHOOT_FAR, PARTNER_START, at(112, 80));
+        curve(SHOOT_FAR, PARTNER_START, near(112, 80));
         curve(SHOOT_AUDIENCE, FLOWER_AUDIENCE_APPROACH);
 
         // ----- Parking, from anywhere we stop -----
-        curve(START, PARK, at(122, 110));
-        curve(GARDEN_END, PARK, at(112, 95));
-        curve(SHOOT_FAR, PARK, at(122, 95));
+        curve(START, PARK, near(122, 110));
+        curve(GARDEN_END, PARK, near(112, 95));
+        curve(SHOOT_FAR, PARK, near(122, 95));
         curve(SHOOT_AUDIENCE, PARK);
-        curve(FLOWER_AUDIENCE, PARK, at(97, 33));
-        curve(FLOWER_SIDE, PARK, at(112, 93), at(122, 65));
+        curve(FLOWER_AUDIENCE, PARK, near(97, 33));
+        curve(FLOWER_SIDE, PARK, near(112, 93), near(122, 65));
         curve(PARTNER_END, PARK);
     }
 
-    /** A curve that turns evenly from the first heading to the last. With no at() points it's straight. */
+    /** A point drawn on a 141.5 in field. It keeps its distance from the center on any other field. */
+    private Pose near(double x, double y) {
+        double fromDrawing = field.centerInches - 141.5 / 2;
+        return at(x + fromDrawing, y + fromDrawing);
+    }
+
+    /** A curve that turns evenly from the first heading to the last. With no near() points it's straight. */
     private void curve(Place from, Place to, Pose... controls) {
         Pose start = pose(leavingFrom(from));
         Path path = points(start, to, controls);
