@@ -83,8 +83,8 @@ At 90% accuracy, how often Two Tip Auto still gets 2 tips (400 random matches ea
 
 | Done means | Now |
 |---|---|
-| The project builds and the unit tests pass | Yes, 170 tests |
-| All paths pass the collision checks | Yes: both routes, both alliances, both field sizes, and backup paths |
+| The project builds and the unit tests pass | Yes, 191 tests |
+| All paths pass the collision checks | Yes: both routes, both alliances, fields of 140.5, 141, 141.5 and 144 in, and backup paths |
 | Red and blue both work from the same logic | Yes, on the laptop |
 | Losing the Limelight still gives a working auto | Yes, on the laptop. It parks, but gets 2 tips much less often. |
 | A short README | [Yes](README.md) |

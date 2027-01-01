@@ -22,7 +22,7 @@ So there is plenty of time to spare, even on a slow robot.
 
 1. Put the robot at its start, **turret pointing straight ahead**, arm up, 4 balls in.
 2. Choose **One Tip Auto** and press Init. Only the flower arm may move, and only if it isn't up already.
-3. Set the choices with the dpad: up and down pick a line, left and right change it.
+3. Pick your alliance: **dpad left = BLUE, right = RED**. Until you do, a large warning fills the screen. Then set the rest: up and down pick a line, left and right change it.
 
 | Line | Choices |
 |---|---|
@@ -31,10 +31,10 @@ So there is plenty of time to spare, even on a slow robot.
 | Partner | Leaves us 4 balls, shoots their 4, or nothing |
 | Tips to go for | 1 (this auto only goes for 1) |
 
-4. Check the screen: Limelight connected, camera **OK**, battery, **Dashboard off**. On the FAST start, if the camera line says anything but **OK**, check the alliance, how the HIVE is set, and the tag heights. On the BACKUP start the camera can't see our tags during init, and that's normal.
-5. Press Start.
+4. Check the screen: Limelight connected, camera **OK**, battery, **FTC Dashboard off**. On the FAST start, if the camera line says anything but **OK**, check the alliance, how the HIVE is set, and the tag heights. On the BACKUP start the camera can't see our tags during init, and that's normal.
+5. Turn the turret straight ahead, then press Start.
 
-**The choices go back to BLUE and FAST every time you press Init.** Check them before every match.
+**Every time you press Init, the alliance is empty again and the start goes back to FAST.** If nobody picks an alliance, the robot **stands still**. Then nobody checked the start position either, and from a wrong start it would drive into a wall. Standing still costs us 28 points, but breaks nothing.
 
 ## When something goes wrong
 
@@ -42,6 +42,7 @@ So there is plenty of time to spare, even on a slow robot.
 |---|---|
 | No Limelight, or it stops working | Goes by the 4 shots, then parks |
 | The camera reads wrong (bent mount, wrong tag heights) | Ignores it for the rest of the match, and says so in the log |
+| The Pinpoint fails | Stands still, and says so on the screen and in the log |
 | The shooter or turret doesn't work | Gives up after 2 tries and parks |
 | Blocked | Tries another way, then parks |
 

@@ -35,14 +35,14 @@
 
 You left the measurement blank, so:
 - `FIELD_SIZE_INCHES` in `AutoConstants.java` is **141.5** for now. It is the only place to change.
-- Every path is checked for both sizes. No old points were moved.
+- Every path is now checked for 140.5, 141, 141.5 and 144 in.
 - The new route's spots are measured from the wall, HIVE or FLOWER they belong to, so they stay right for either size.
 
 **This changes where TeleOp starts after auto** by 1.25 in, because the center of the field moved. TeleOp's dpad-up reset spot (7 in from both walls of a 144 in field) would be 1.25 in off in x and y. I left it alone.
 
 ## Before and after
 
-Checked with the CAD size. Gaps are the smallest over both field sizes. Before is on a 141.5 in field.
+Checked with the CAD size. Gaps are the smallest of a 141.5 and a 144 in field, from Phase 3.5. The newest are in the [final report](final-report.md).
 
 | Path | Time before | Time after | Smallest gap before | Smallest gap after | What changed |
 |---|---|---|---|---|---|
@@ -140,13 +140,13 @@ It goes in order. It leaves the route only for a miss (then it gets the quickest
 
 ## Turret camera
 
-The camera math, "HIVE Test", the simulator and the docs now use a camera on the turret. **The position is a plan, not a measurement:** 4 in ahead of the turret's axis, 12 in high, tilted up 35°.
+The camera math, "HIVE Test", the simulator and the docs now use a camera on the turret. **It is mounted now, but not measured, so these numbers are still a plan:** 4 in ahead of the turret's axis, 12 in high, tilted up 35°.
 
 - **35° works:** it sees all 4 tags from every shooting spot on this route.
 - **Any turret angle:** turning the turret never changes a tag's calculated height, so tip tracking works at every angle. There's a test for it.
 - **Fast turns:** frames are ignored while the turret turns faster than 90° per second. That limit is a placeholder.
 - **Beside the HIVE, aim at its middle,** not at a CELL. Then the camera sees tags whichever CELL is up. That's for Phase 4.
-- **18 in start size:** fine with the turret pointing forward, which it does at our start. If the camera reaches 5 in from the axis and the turret points backward, the robot is 18.2 in long. **Never start with the turret pointing back.**
+- **18 in start size:** fine with the turret pointing forward, which it does at our start. No part of it may stick out more than 4.8 in from the axis, or the robot is over 18 in when the turret points backward. **Never start with the turret pointing back.**
 - **Cable:** at the shooting spots the turret is between about -6° and 232°. It can turn 360°, so leave slack for all of it.
 - **Path 1 turns the turret all the way around.** The HIVE is on the robot's right, and partway past it the turret reaches its -90° limit. It then has to swing to the other side, and the camera sees nothing while it does. So tip 1 has to be checked before that, from the far side. The simulator includes this. Phase 4 must plan for it.
 

@@ -37,13 +37,15 @@ If that's right, `ThreeTipAuto` works because every spot was tuned with the same
 
 | Spot | Position | Old heading | New heading | Why |
 |---|---|---|---|---|
-| `SHOOT_FAR` | same | 270° | **235°** | Front camera sees all 4 tags of the CELL we shoot at |
+| `SHOOT_FAR` | same | 270° | **235°** | The front camera we had then sees all 4 tags of the CELL we shoot at |
 | `SHOOT_AUDIENCE` | same | 270° | **125°** | Same |
 | `FLOWER_AUDIENCE_APPROACH` | y = 24, was 23 | 270° | 270° | Room for the arm to clear the FLOWER |
 
 Shot angles aren't set here. With these headings the turret points nearly straight ahead at both spots.
 
 ### The front camera now gets a long look
+
+> **Old.** The Limelight is on the turret now and looks at the HIVE by itself.
 
 On every drive between the two ends of the field, the robot turns to face the HIVE, keeps facing it, then turns to its next heading. That should give **12 to 41 pictures in a row**, whichever CELL is up. The tracker needs 5. The old Path 5 gave almost none.
 
@@ -97,7 +99,7 @@ These replace the Phase 2 numbers. Real curves, turns and stops take longer than
 | Partner shoots from 6 s | 1.95 | **1.89** |
 | 3 tips, even with a shooting partner | 2% | **0%** |
 
-- **The front camera is as good as the turret**, now also when the partner shoots. It stays at the front, at the same 49.8° tilt.
+- **The front camera is as good as the turret**, now also when the partner shoots. **Old:** since Phase 3.5 it is on the turret, planned at 35°.
 - **That still depends on the look on the way back** from the audience FLOWER. Without it, 1.79 drops to 1.46.
 - **3 tips isn't realistic** at these speeds. It takes 20% quicker driving, 1 s FLOWER pickups and 1 s feeding together, and even then only 3% of matches get 3.
 - **Only 1.4 s is spare** at the end of a perfect run, and lowering the arm isn't counted, because we don't know how long it takes. It happens once at each FLOWER.

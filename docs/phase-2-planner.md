@@ -8,7 +8,7 @@
 
 - **Aim for 2 tips.** On our own, even a perfect run gets 2 with today's estimated times. The third needs about 4 s more than we have.
 - **3 tips needs a partner who can shoot**, starting at 6 s or later. Then a perfect run gets 3, but only about 2% of random matches do.
-- **The front camera can stay fixed, on one condition:** it must get a clear look at the HIVE on the drive from the audience FLOWER back to the far side. If that look fails, we lose most of the benefit, and the turret is the better place.
+- **Old, the camera is on the turret now. The front camera could stay fixed, on one condition:** it must get a clear look at the HIVE on the drive from the audience FLOWER back to the far side. If that look fails, we lose most of the benefit, and the turret is the better place.
 - **Don't save the 4th ball.** Shooting all 4 at the first CELL covers one miss. Saving it costs about 0.3 tips per match.
 - **Accuracy matters most.** Going from 90% to 80% costs about 0.2 tips per match.
 
@@ -41,7 +41,7 @@ If an assumed tip turns out to be wrong, it is taken back. One limit: with no ca
 
 ## Results
 
-### The scenarios you asked for (camera fixed at the front, looking as we pass)
+### The scenarios you asked for (old: camera fixed at the front)
 
 | Scenario | Tips | Parked at |
 |---|---|---|

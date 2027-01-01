@@ -32,6 +32,25 @@ Do this on a laptop at http://limelight.local:5801. Practice only.
 4. Leave the Limelight's own camera position settings alone. Our code uses the camera position in `robot/Constants.java`.
 5. Lower the exposure until the tags don't blur when the HIVE swings.
 
+## Measure the Limelight
+
+It's on the turret and hasn't been measured yet. All four numbers are in `robot/Constants.java`. Measure to the **middle of the lens**, with the robot on a flat floor, standing still, facing square to a wall. Turn the turret by hand with the robot off.
+
+| Number | Plan | How to measure it |
+|---|---|---|
+| `LIMELIGHT_FORWARD_OF_TURRET_INCHES` | 4 in | Turret at 0° (straight ahead): measure from the lens to the wall in front. Turret at 180°: measure to the same wall again. **Forward = (second - first) / 2.** You don't need to find the axis. |
+| `LIMELIGHT_LEFT_OF_TURRET_INCHES` | 0 in | The same with a wall on the robot's **left**. **Left = (at 180° - at 0°) / 2.** Negative means right. |
+| `LIMELIGHT_HEIGHT_INCHES` | 12 in | Floor to the lens, with a tape measure. |
+| `LIMELIGHT_TILT_UP_DEGREES` | 35° | Hold a phone with a level app flat against the front of the camera. Straight ahead is 0°, facing the ceiling is 90°. Then make it exact with the check below. |
+
+**Make the tilt exact.** Run HIVE Test and leave the HIVE still. Measure one tag from the floor to its middle with a tape measure, and compare it with the height on the screen. Do it about 30 in and about 60 in away from that tag.
+
+- **The error grows with distance:** the tilt is wrong. At 60 in, 1° is about 1 in. If the screen says too high, make the tilt number smaller.
+- **The error is the same at both:** the lens height is wrong by that much.
+- **Stop changing it** when both are within 1 in.
+
+Also check that no part of the camera sticks out more than **4.8 in** from the turret's axis. Otherwise the robot is over 18 in long when the turret points backward.
+
 ## Calibrate (about 15 minutes)
 
 Stand the robot **beside your own** HIVE, and turn the turret to point at the HIVE's middle. From there it can see tags with the HIVE tipped either way.
@@ -43,7 +62,7 @@ Stand the robot **beside your own** HIVE, and turn the turret to point at the HI
 
 The robot can face any way.
 
-1. Measure the lens: how far ahead of the turret's axis, how high, and its tilt. Put them in `robot/Constants.java`. The 4 in, 12 in and 35° there now are only the plan.
+1. Measure the camera, see [Measure the Limelight](#measure-the-limelight). The numbers in `robot/Constants.java` now are only the plan.
 2. Start "HIVE Test". Press **X** for blue or **B** for red, then Start.
 3. Tip the HIVE by hand so the **far** CELL is up. Hold still and press **A**.
 4. Tip it so the **audience** CELL is up. Hold still and press **Y**.
@@ -66,7 +85,7 @@ Before you press Start, set the HIVE like the start of a match: **far CELL up fo
 | 4 | Tip it 10 times by hand | Tips goes up by exactly 10 |
 | 5 | Cover the lens | `UNKNOWN` within half a second, Tips unchanged |
 | 6 | Cover the lens, tip once, uncover | Tips +1 |
-| 7 | Unplug the Limelight | "NOT CONNECTED", `UNKNOWN`, no crash |
+| 7 | Unplug the Limelight while it runs | "NOT CONNECTED", `UNKNOWN`, no crash |
 | 8 | Shoot balls in until it tips | Same as 2. Watch whether the tip is called before the swing ends. |
 | 9 | Repeat 2 and 4 as the other alliance | Same |
 | 10 | Hold the robot still and turn the turret slowly | Tag heights change by less than 1 in |

@@ -18,7 +18,7 @@ Steps 1 to 5 use OpModes in the TeleOp list, group "Test". Steps 6 and 7 are the
 
 Follow [phase-1-hive-test.md](phase-1-hive-test.md).
 
-- [ ] Measure the lens position and tilt. Put them in `Constants.java`.
+- [ ] Measure the camera's four numbers, as described [there](phase-1-hive-test.md#measure-the-limelight). Put them in `Constants.java`.
 - [ ] Hold the robot still and turn the turret slowly by hand. Tag heights must change by less than 1 in.
 - [ ] Turn it faster and find where the readings go bad. That speed is `HIVE_MAX_TURRET_DEGREES_PER_SECOND`.
 - [ ] Turn the turret from -90° to 270° and watch the cable.
@@ -30,7 +30,7 @@ Follow [phase-1-hive-test.md](phase-1-hive-test.md).
 
 OpMode: **Turret Aim Test**. The wheels are never powered. Push the robot by hand.
 
-- [ ] Robot at the start, turret straight ahead, then Init. Press **A** to start aiming.
+- [ ] Robot at the start, turret straight ahead, then Init and Start. Press **A** to start aiming.
 - [ ] Look along the barrel. It should point at the middle of the CELL that's up.
 - [ ] Push the robot around our half of the field. It should keep pointing there.
 - [ ] Drive it past the HIVE by hand. The turret must swing the long way round once, and the cable must not catch.
@@ -38,11 +38,20 @@ OpMode: **Turret Aim Test**. The wheels are never powered. Push the robot by han
 
 **Stop if** the turret runs into a hard stop, shakes, or is off by more than 5°. If the error is different in each place, the robot's position is wrong, not the turret.
 
+**Then TeleOp aiming** (10 minutes). Only do this after HIVE Test has given you real heights. With a wrong tilt the camera can name the wrong CELL. Run `BlueTeleOp` or `RedTeleOp` beside your own HIVE. Press **dpad up** in the corner first if the position is wrong.
+
+- [ ] Tip the HIVE by hand. The screen must say the CELL that's up, and the turret must aim at it.
+- [ ] Unplug the Limelight. The screen must say "closest CELL", and everything else must still work.
+- [ ] **dpad left** switches camera aiming off and on.
+
+**Turn it off** if the turret swings back and forth, or the screen says the wrong CELL.
+
 ## 3b. Path 1 at low speed (20 minutes)
 
 OpMode: **Route Step Test**, path 1. **The robot drives by itself.** B stops everything. The shooter and turret stay off.
 
-- [ ] Time the arm first, down and up. Put the slower one in `EST_ARM_SECONDS`. **If the real arm is slower than that number, it hits the FLOWER.** Time it with a low battery too.
+- [ ] Check the arm time you gave us, 0.5 s down and 0.5 s up, **with a low battery**. If it's ever slower than 0.6 s, put the real time in `EST_ARM_SECONDS` first, or the arm hits the FLOWER.
+- [ ] The screen must say **Pinpoint READY** while it drives.
 - [ ] No balls, 30% speed. Run it 3 times.
 - [ ] Measure the smallest gap to the HIVE bar. Expect about 2 in.
 - [ ] Check where it stops at the audience FLOWER: within 1 in, every time.
@@ -58,8 +67,9 @@ OpMode: **Route Step Test**, paths 2 to 6. The Driver Station shows where to put
 
 Paths 2 and 4 start in a FLOWER with the arm **down**. Run path 1 before path 2, and path 3 before path 4, and don't move the robot in between.
 
-- [ ] Leaving a FLOWER: does the arm lift without catching it?
-
+- [ ] Leaving a FLOWER: the arm stays down while the robot backs out and drives off, for about 18 in on path 2 and 0.65 s on path 4. Then it lifts.
+- [ ] Do any balls fall out? Does the arm drag on the floor, or push other balls along?
+- [ ] On path 2, is the arm fully up before the robot reaches the corner? On path 4, is it clear of the wall?
 - [ ] Path 2: backs **straight** out of the FLOWER. Put 4 balls in the corner. How many of 4 go in, 5 tries?
 - [ ] Path 3: finished turning before the side FLOWER. Doesn't scrape the blue wall as it leaves.
 - [ ] Path 4: backs straight out.
@@ -71,7 +81,7 @@ Paths 2 and 4 start in a FLOWER with the arm **down**. Run path 1 before path 2,
 
 ## 5. Accuracy from every shooting spot (40 minutes)
 
-OpMode: **Shooting Spot Test**. It shows where to put the robot and counts for you: X for in, B for missed. The START button turns the shooter and turret on. Press Init with the turret straight ahead.
+OpMode: **Shooting Spot Test**. It shows where to put the robot and counts for you: X for in, B for missed. The START button turns the shooter and turret on. The turret must point straight ahead when you press Start.
 
 The right CELL must be up. Shoot 20 from each spot, in groups of 4 (Y). If shots miss the same way every time, fix it with the dpad and write down the trim.
 
@@ -95,12 +105,15 @@ The right CELL must be up. Shoot 20 from each spot, in groups of 4 (Y). If shots
 
 OpMode: **One Tip Auto**, in the autonomous list. See [phase-5-one-tip-auto.md](phase-5-one-tip-auto.md).
 
-- [ ] Press Init with the turret straight ahead. Nothing may move except the flower arm.
+- [ ] Press Init. Nothing may move except the flower arm.
+- [ ] The screen must show a large warning until you pick an alliance. Press Start without picking one: the robot must stand still.
+- [ ] Turn the turret straight ahead before you press Start.
 - [ ] Try every choice with the dpad. Check the alliance on the screen before each run.
 - [ ] Run it with balls. It must wait at the start until the HIVE has tipped, then park.
 - [ ] Load only 2 balls. It must notice the HIVE didn't tip, fetch more, and try again.
 - [ ] Unplug the Limelight and run it. It must still shoot and park.
 - [ ] On the FAST start, choose the **wrong** alliance without starting. The camera line must **not** say OK.
+- [ ] Unplug the Pinpoint, lift the wheels off the floor, and run it. The wheels must not turn.
 - [ ] Hold the robot for 2 seconds on its way. It must carry on, and park.
 - [ ] Repeat the first run as the other alliance, and from the other start position.
 - [ ] Open the log file. Is the slowest loop under 100 ms?

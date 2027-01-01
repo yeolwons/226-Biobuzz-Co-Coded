@@ -37,7 +37,9 @@ While it drives, the turret and shooter already get ready for the next shot.
 | Not ready twice in a row | Stops trying to shoot, and parks |
 | Blocked: moves less than 1 in for 1 s | Gives up on that path and picks another task |
 | A path takes too long | Same |
-| 3 drives fail in a row | Parks |
+| 6 drives fail in a row | Parks |
+| One bad reading from the Pinpoint | Wheels wait for the next good one |
+| The Pinpoint fails for 0.2 s, or a pod is unplugged | Stands still for the rest of AUTO |
 | Not where it should be | Drives a backup path through the open lane beside the HIVE |
 | Under the HIVE with no safe way out | Stays there instead of driving into a leg |
 | The HIVE is moving, or tips while feeding | Stops feeding and asks the planner again |
@@ -67,10 +69,10 @@ A pretend robot with a turret speed, spin-up, arm time, camera view and tipping 
 
 ## Things to know
 
-- **`EST_ARM_SECONDS` must be measured before Route Step Test.** The code trusts it, with a 20% margin. If the real arm is slower than that, it hits the FLOWER.
-- **The arm lifts while the robot starts to turn** after backing 6.5 in out of a FLOWER. Your brief says to retract before turning. Waiting for it would cost about 0.5 s at each FLOWER. Paths stay 2 in clear even with the arm still out.
+- **The arm time is 0.5 s each way, given by the team.** The code trusts it, with a 20% margin. If the arm gets slower than that, for example with a low battery, it hits the FLOWER.
+- **Leaving a FLOWER, the arm stays down for 1.0 s** with the intake running, so no balls fall out. Then it lifts while the robot drives. On 11 paths it lifts sooner if the robot has driven a set distance, because then it could hit something: on Path 2 that's 18 in, about 0.8 s. On Path 4 it's 0.65 s. To park, it lifts as soon as it's clear. The distances are in `PathSet.java`.
 - **Without a ball counter** the robot believes every pickup got 4. It finds out only when the HIVE doesn't tip. When it isn't sure, it assumes it holds more, not fewer, because of the 4-ball limit.
-- **Turn the turret back to straight ahead before every Init or test.** Its zero is wherever it points then. After a wrong zero it can run into its hard stop.
+- **Turn the turret straight ahead before you press Start.** Its zero is wherever it points then. After a wrong zero it can run into its hard stop.
 
 ## Numbers I chose
 
